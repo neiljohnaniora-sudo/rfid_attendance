@@ -1,0 +1,28 @@
+{
+    "device_key": "REPLACE_WITH_32_CHAR_RANDOM_HEX",
+    "wifi_ssid": "",
+    "wifi_password": "",
+    "server_url": "http://192.168.1.10/capstoneniel",
+    "device_name": "Main Gate Reader",
+    "location": "Main Entrance",
+    "ping_interval_sec": 10,
+    "config_poll_sec": 300,
+    "scan_debounce_ms": 1500,
+    "enabled": true,
+    "display": {
+        "enabled": true,
+        "type": "lcd_i2c_16x2",
+        "i2c_address": "0x27",
+        "brightness": 255,
+        "rotation": 0,
+        "result_timeout_sec": 4,
+        "idle_line_1": "Smart Attendance",
+        "idle_line_2": "Tap your ID card",
+        "success_line_1": "{name}",
+        "success_line_2": "Attendance saved",
+        "unknown_line_1": "Card not found",
+        "unknown_line_2": "Ask office staff",
+        "error_line_1": "Please try again",
+        "error_line_2": "Check the reader"
+    }
+}

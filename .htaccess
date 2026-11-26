@@ -1,0 +1,6 @@
+# Do not expose runtime files, credentials, or directory listings over HTTP.
+Options -Indexes
+
+<FilesMatch "^(\.env(\..*)?|config\.local\.php|esp32_config\.json|latest_scan\.json|esp32_ping\.txt|temp_rfid\.txt|time_settings\.json|email_error\.txt|db_error\.txt)$">
+    Require all denied
+</FilesMatch>

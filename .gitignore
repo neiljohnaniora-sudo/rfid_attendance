@@ -1,0 +1,35 @@
+# Environment & credentials
+.env
+.env.local
+/config.local.php
+
+# Local coding-agent reference files
+/.agent/
+/.opencode/
+
+# Dependency directories
+/vendor/
+
+# Logs & temp files
+*.log
+email_error.txt
+esp32_ping.txt
+
+# Device config (contains Wi-Fi password + device key; local only)
+esp32_config.json
+
+# Runtime RFID/device data and logs (may contain private student information)
+/latest_scan.json
+/esp32_ping.txt
+/temp_rfid.txt
+/time_settings.json
+/email_error.txt
+/db_error.txt
+
+# User uploads may contain student/profile photos; transfer privately if needed
+/uploads/*
+!/uploads/.gitkeep
+!/uploads/students/
+/uploads/students/*
+!/uploads/students/.gitkeep
+
