@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smart-rfid-attendance",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "smart-rfid-attendance",
+      "database_id": "REPLACE_AFTER_CREATING_D1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_TIME_ZONE": "Asia/Manila",
+    "LEGACY_AUTH_URL": "",
+    "LEGACY_ORIGIN": ""
+  }
+}

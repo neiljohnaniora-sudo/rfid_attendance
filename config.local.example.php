@@ -9,5 +9,6 @@ return [
     'db_pass' => 'REPLACE_WITH_YOUR_DATABASE_PASSWORD',
     'db_port' => 3306,
     'debug' => false,
-    'google_script_url' => 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec',
+    'google_script_url' => '',
+    'legacy_auth_secret' => 'REPLACE_WITH_A_PRIVATE_RANDOM_SECRET_AT_LEAST_32_CHARACTERS',
 ];

@@ -9,6 +9,7 @@
 
 # Dependency directories
 /vendor/
+/cloudflare/node_modules/
 
 # Logs & temp files
 *.log
@@ -25,6 +26,10 @@ esp32_config.json
 /time_settings.json
 /email_error.txt
 /db_error.txt
+
+# Cloudflare migration data (contains student details and password hashes)
+/cloudflare/private-import.sql
+/cloudflare/.dev.vars
 
 # User uploads may contain student/profile photos; transfer privately if needed
 /uploads/*
