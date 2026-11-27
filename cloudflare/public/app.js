@@ -56,7 +56,7 @@
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const initial = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
-  const avatar = (name, src, alt = '') => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img data-photo-src="' + esc(src) + '" alt="' + esc(alt) + '">' : '') + '</span>';
+  const avatar = (name, src, alt = '') => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img data-avatar-photo src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async">' : '') + '</span>';
   async function prepareProfilePhoto(file) {
     if (file.size <= 1_000_000) return file;
     if (typeof createImageBitmap !== 'function') throw new Error('This image is over 1 MB. Choose a smaller photo in JPG, PNG, or WebP format.');
@@ -91,34 +91,19 @@
     label.className = 'student-photo-label ' + (loaded ? 'has-photo' : 'no-photo');
     label.innerHTML = icon(loaded ? 'check' : 'warning', 12) + (loaded ? 'Photo available' : 'Photo unavailable');
   }
-  async function hydratePhotoImages(root) {
-    const images = Array.from(root.querySelectorAll?.('img[data-photo-src]:not([data-photo-loading])') || []);
-    await Promise.all(images.map(async image => {
-      image.dataset.photoLoading = 'true';
-      try {
-        const response = await fetch(image.dataset.photoSrc, { credentials: 'same-origin', cache: 'no-store' });
-        if (!response.ok) throw new Error('Photo unavailable.');
-        const blob = await response.blob();
-        if (!blob.type.startsWith('image/')) throw new Error('Invalid photo response.');
-        const objectUrl = URL.createObjectURL(blob);
-        image.addEventListener('load', () => updateStudentPhotoLabel(image, true), { once: true });
-        image.addEventListener('error', () => {
-          URL.revokeObjectURL(objectUrl);
-          delete image.dataset.photoObjectUrl;
-          updateStudentPhotoLabel(image, false);
-          image.remove();
-        }, { once: true });
-        if (!image.isConnected) { URL.revokeObjectURL(objectUrl); return; }
-        image.dataset.photoObjectUrl = objectUrl;
-        image.src = objectUrl;
-      } catch {
-        if (image.isConnected) {
-          updateStudentPhotoLabel(image, false);
-          image.remove();
-        }
-      }
-    }));
-  }
+  document.addEventListener('load', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.matches('[data-avatar-photo]')) return;
+    updateStudentPhotoLabel(image, true);
+  }, true);
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.matches('[data-avatar-photo]')) return;
+    updateStudentPhotoLabel(image, false);
+    const hint = image.closest('.settings-profile-card')?.querySelector('.profile-photo-hint');
+    if (hint) hint.textContent = 'The saved photo could not be loaded. Choose it again and save to replace it.';
+    image.remove();
+  }, true);
   function releasePhotoImages(root) {
     const images = [];
     if (root.matches?.('img[data-photo-object-url]')) images.push(root);
@@ -129,12 +114,9 @@
     });
   }
   if (app && window.MutationObserver) {
-    new MutationObserver(records => records.forEach(record => {
-      record.removedNodes.forEach(node => { if (node.nodeType === 1) releasePhotoImages(node); });
-      record.addedNodes.forEach(node => {
-        if (node.nodeType === 1 && (node.matches?.('img[data-photo-src]') || node.querySelector?.('img[data-photo-src]'))) void hydratePhotoImages(node);
-      });
-    })).observe(app, { childList: true, subtree: true });
+    new MutationObserver(records => records.forEach(record =>
+      record.removedNodes.forEach(node => { if (node.nodeType === 1) releasePhotoImages(node); })
+    )).observe(app, { childList: true, subtree: true });
   }
   const graduationCapIcon = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 8.1 16 2l14 6.1L16 14.2 2 8.1Z"/><path d="M7 11.2v6.1c5.6 4.5 12.4 4.5 18 0v-6.1M29.5 9v8"/></svg>';
   const dateToday = () => {
@@ -596,7 +578,6 @@
       '</form>');
     const footer = readOnly ? '<button class="btn btn-secondary" data-action="modal-close">Close</button><button class="btn btn-primary" data-action="student-edit-details" data-id="' + esc(id || student.id || '') + '">' + icon('edit', 15) + ' Edit student</button>' : '';
     const modal = showModal(title, body, { wide: true, studentDetails: readOnly, footer });
-    if (readOnly && student.photo) await hydratePhotoImages(modal);
   }
   async function openTapRegistration() {
     try {

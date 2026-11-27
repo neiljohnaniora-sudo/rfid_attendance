@@ -2,14 +2,14 @@
 
 :root {
   color-scheme: light;
-  --page: #f4f7fb;
-  --surface: #ffffff;
-  --surface-soft: #f8faff;
-  --surface-raised: #ffffff;
+  --page: #e8eef7;
+  --surface: #f4f7fc;
+  --surface-soft: #edf2fa;
+  --surface-raised: #f8fafe;
   --text: #17233b;
   --muted: #71809a;
   --muted-strong: #53627c;
-  --border: #e4eaf3;
+  --border: #d7e1ee;
   --brand: #4263eb;
   --brand-deep: #3152d3;
   --brand-soft: #edf1ff;
@@ -1314,6 +1314,9 @@ tbody tr:hover { background: #f7faff; }
 .table-wrap, .table-responsive { border-radius: 16px; }
 .status-pill, .badge, .teacher-chip, .student-lrn-chip { border-radius: 999px; }
 .mobile-topbar { border-radius: 0 0 18px 18px; }
+.app-shell, .main-panel { background-color: var(--page); }
+.device-banner { background: linear-gradient(110deg,var(--surface),var(--surface-soft)); }
+.records-grid .grade-head { background: linear-gradient(180deg,var(--surface),var(--surface-soft)); }
 @media (max-width: 1100px) {
   .main-panel { margin-left: calc(var(--sidebar-width) + 4px); }
 }
