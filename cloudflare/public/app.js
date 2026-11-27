@@ -12,6 +12,40 @@
     '/settings.php': ['Settings', 'Update your profile and attendance rules'],
     '/device.php': ['Device Settings', 'Configure the RFID reader and front display'],
   };
+  const pageIcons = {
+    '/dashboard.php': 'dashboard', '/analytics.php': 'analytics', '/users.php': 'users',
+    '/records.php': 'records', '/logs.php': 'logs', '/settings.php': 'settings', '/device.php': 'device',
+  };
+  const iconPaths = {
+    dashboard: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+    analytics: '<path d="M4 19V5M4 19h17"/><path d="M8 16v-4m5 4V8m5 8v-7" stroke-linecap="round"/>',
+    users: '<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.2"/><path d="M17 11a3 3 0 1 0-1.1-5.8M17 15h1a3 3 0 0 1 3 3v2"/>',
+    records: '<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13h6M9 17h6" stroke-linecap="round"/>',
+    logs: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.8-1.3 2.2-1.3-.6a7.5 7.5 0 0 1-1.8 1l-.2 1.5h-2.6l-.2-1.5a7.5 7.5 0 0 1-1.8-1l-1.3.6-1.3-2.2 1.1-.8a7.2 7.2 0 0 1 0-2l-1.1-.8 1.3-2.2 1.3.6a7.5 7.5 0 0 1 1.8-1l.2-1.5h2.6l.2 1.5a7.5 7.5 0 0 1 1.8 1l1.3-.6 1.3 2.2-1.1.8a7.2 7.2 0 0 1 0 2Z" transform="translate(-1 -1)"/>',
+    device: '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 6h6M9 18h6M8 10h8v4H8z" stroke-linecap="round"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/>',
+    student: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5A4.5 4.5 0 0 1 9.5 14h5a4.5 4.5 0 0 1 4.5 4.5V20"/>',
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8M10 9v6m4-6v6" stroke-linecap="round"/>',
+    check: '<path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/>',
+    warning: '<path d="m10.3 4.3-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-2.7l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01" stroke-linecap="round"/>',
+    arrowIn: '<path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke-linecap="round"/>',
+    arrowOut: '<path d="M12 21V9m0 0 4 4m-4-4-4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 5h14" stroke-linecap="round"/>',
+    arrowIn: '<path d="M3 12h13m0 0-4-4m4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 5v14" stroke-linecap="round"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-linecap="round"/>',
+    download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke-linecap="round"/>',
+    edit: '<path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" stroke-linecap="round" stroke-linejoin="round"/>',
+    trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke-linecap="round" stroke-linejoin="round"/>',
+    eye: '<path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+    filter: '<path d="M4 6h16M7 12h10m-7 6h4" stroke-linecap="round"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18" stroke-linecap="round"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round"/>',
+    moon: '<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z" stroke-linecap="round" stroke-linejoin="round"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>',
+    spark: '<path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" stroke-linejoin="round"/>',
+  };
+  const icon = (name, size = 18) => '<svg class="ui-icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (iconPaths[name] || iconPaths.records) + '</svg>';
   const state = {
     user: null, csrf: '', path: location.pathname, liveTimer: 0, refreshTimer: 0, clockTimer: 0, tapTimer: 0,
     tapBaseline: 0, tapFound: false, chatOpen: false, students: [],
@@ -220,18 +254,11 @@
     const admin = state.user.role === 'Admin';
     const isDashboard = page === '/dashboard.php';
     const hasClock = isDashboard || page === '/logs.php';
-    const nav = [
-      ['/dashboard.php', '▦', 'Dashboard'],
-      ['/analytics.php', '▥', 'Attendance Analytics'],
-      ...(admin ? [['/users.php', '♙', 'User Accounts']] : []),
-      ['/records.php', '▣', 'Records'],
-      ['/logs.php', '◷', 'History Logs'],
-      ['/settings.php', '⚙', 'Settings'],
-      ...(admin ? [['/device.php', '⌁', 'Device Settings']] : []),
-    ];
-    const navHtml = nav.map(item =>
-      '<a class="nav-link ' + (page === item[0] ? 'active' : '') + '" href="' + item[0] + '" data-nav><span class="nav-ico">' + item[1] + '</span><span>' + item[2] + '</span></a>'
-    ).join('');
+    const navLink = item => '<a class="nav-link ' + (page === item[0] ? 'active' : '') + '" href="' + item[0] + '" data-nav><span class="nav-ico">' + icon(item[1], 18) + '</span><span>' + item[2] + '</span>' + (page === item[0] ? '<span class="nav-current-dot"></span>' : '') + '</a>';
+    const navHtml =
+      '<div class="nav-group"><span class="nav-label">Overview</span>' + navLink(['/dashboard.php', 'dashboard', 'Dashboard']) + '</div>' +
+      '<div class="nav-group"><span class="nav-label">Attendance</span>' + navLink(['/analytics.php', 'analytics', 'Analytics']) + navLink(['/records.php', 'records', 'Student records']) + navLink(['/logs.php', 'logs', 'History logs']) + '</div>' +
+      '<div class="nav-group"><span class="nav-label">Manage</span>' + (admin ? navLink(['/users.php', 'users', 'User accounts']) : '') + navLink(['/settings.php', 'settings', 'Settings']) + (admin ? navLink(['/device.php', 'device', 'Device settings']) : '') + '</div>';
     return '<div class="app-shell">' +
       '<div class="sidebar-scrim" data-action="close-menu"></div>' +
       '<aside class="sidebar" id="sidebar">' +
@@ -239,13 +266,13 @@
         '<div class="side-profile">' + avatar(state.user.full_name, state.user.has_profile_pic ? '/api/photos/admin/' + encodeURIComponent(state.user.id) : '') + '<div><strong>' + esc(state.user.full_name) + '</strong><small>' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</small></div></div>' +
         '<nav class="side-nav" aria-label="Main navigation">' + navHtml + '</nav>' +
         '<div class="side-bottom">' +
-          '<button class="btn theme-toggle" type="button" data-action="theme">' + (state.theme === 'dark' ? 'LIGHT' : 'DARK') + '</button>' +
-          '<button class="btn logout" type="button" data-action="logout">LOG OUT</button>' +
+          '<button class="btn theme-toggle" type="button" data-action="theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 17) + '<span>' + (state.theme === 'dark' ? 'LIGHT MODE' : 'DARK MODE') + '</span></button>' +
+          '<button class="btn logout" type="button" data-action="logout">' + icon('arrowOut', 17) + '<span>LOG OUT</span></button>' +
         '</div>' +
       '</aside>' +
       '<main class="main-panel">' +
-        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">☰</button><a href="/dashboard.php" data-nav class="mobile-brand"><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART ATTENDANCE</span></a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">◐</button></div>' +
-        '<header class="page-top ' + (isDashboard ? 'dashboard-page-top' : '') + '"><div class="page-title"><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + (isDashboard ? '<span class="status-pill pending" id="esp-status-badge"><span class="dot"></span>Checking ESP32…</span>' : '') + '</div>' +
+        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">' + icon('menu', 19) + '</button><a href="/dashboard.php" data-nav class="mobile-brand"><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART ATTENDANCE</span></a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 17) + '</button></div>' +
+        '<header class="page-top ' + (isDashboard ? 'dashboard-page-top' : '') + '"><div class="page-title"><h1><span class="page-title-icon">' + icon(pageIcons[page] || 'dashboard', 21) + '</span>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + (isDashboard ? '<span class="status-pill pending" id="esp-status-badge"><span class="dot"></span>Checking ESP32…</span>' : '') + '</div>' +
         '<div class="page-actions">' + (hasClock ? '<div class="live-clock"><div class="live-date" id="live-date">Loading…</div><div class="live-time" id="live-time">00:00:00 AM</div></div>' : '<span class="status-pill online"><span class="dot"></span>' + new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date()) + '</span>') + '</div></header>' +
         '<section id="page-content"><div class="card empty"><span class="spinner"></span> Loading…</div></section>' +
       '</main>' +
@@ -288,7 +315,7 @@
       badge.innerHTML = '<span class="dot"></span>ESP32 ' + (online ? 'Wi-Fi Ready' : 'Offline');
     }
     const status = online ? '<span class="status-pill online"><span class="dot"></span>ESP32 online</span>' : '<span class="status-pill"><span class="dot"></span>ESP32 offline</span>';
-    let stateMarkup = '<div class="scanner-state waiting"><span class="scanner-state-icon">⌁</span><div><strong>Waiting for ESP32 scan…</strong><small>The latest RFID result will appear here.</small></div></div>';
+    let stateMarkup = '<div class="scanner-state waiting"><span class="scanner-state-icon">' + icon('scan', 21) + '</span><div><strong>Waiting for ESP32 scan…</strong><small>The latest RFID result will appear here.</small></div></div>';
     if (!online) {
       stateMarkup = '<div class="scanner-state offline"><span class="scanner-state-icon">!</span><div><strong>ESP32 is disconnected</strong><small>Please check the reader power and Wi-Fi connection.</small></div></div>';
     } else if (scan?.timestamp) {
@@ -296,9 +323,9 @@
       const isError = action === 'ERROR' || action === 'REGISTER';
       const title = action === 'TIME IN' ? 'Successfully logged in' : action === 'TIME OUT' ? 'Successfully logged out' : action === 'DONE' ? 'Already checked out today' : action === 'REGISTER' ? 'Unregistered RFID card' : action === 'ERROR' ? (scan.status === 'Too Early' ? 'Too early to time out' : 'RFID scan needs attention') : 'Latest RFID scan';
       const detail = [scan.action || 'Scan', scan.grade, scan.time ? prettyTime(scan.time) : '', scan.status].filter(Boolean).join(' · ');
-      stateMarkup = '<div class="scanner-state ' + (isError ? 'error' : 'success') + '"><span class="scanner-state-icon">' + (isError ? '!' : '✓') + '</span><div><strong>' + esc(title) + '</strong><small>' + esc(scan.name || scan.rfid || 'Student') + (detail ? ' · ' + esc(detail) : '') + '</small></div></div>';
+      stateMarkup = '<div class="scanner-state ' + (isError ? 'error' : 'success') + '"><span class="scanner-state-icon">' + icon(isError ? 'warning' : 'check', 20) + '</span><div><strong>' + esc(title) + '</strong><small>' + esc(scan.name || scan.rfid || 'Student') + (detail ? ' · ' + esc(detail) : '') + '</small></div></div>';
     }
-    node.innerHTML = '<div class="device-left"><span class="device-icon">⌁</span><div><strong>Live Scanner</strong><small>Student RFID attendance · live reader status</small></div></div><div class="scanner-right">' + stateMarkup + status + '</div>';
+    node.innerHTML = '<div class="device-left"><span class="device-icon">' + icon('scan', 21) + '</span><div><strong>Live Scanner</strong><small>Student RFID attendance · live reader status</small></div></div><div class="scanner-right">' + stateMarkup + status + '</div>';
   }
   function activityRows(rows) {
     if (!rows || !rows.length) return '<div class="empty">No attendance activity yet today. The first RFID scan will appear here.</div>';
@@ -322,11 +349,11 @@
       const isOut = action === 'TIME OUT';
       const tone = isOut ? 'is-out' : status === 'Late' ? 'is-alert' : 'is-in';
       const meta = [row.grade, row.section, status === 'Late' ? 'Late arrival' : ''].filter(Boolean).join(' · ');
-      return '<div class="activity-row"><span class="activity-icon ' + tone + '">' + (isOut ? '↗' : status === 'Late' ? '!' : '✓') + '</span><div><strong>' + esc(row.name || row.student_name || 'Student') + '</strong><small>' + esc(meta || (isOut ? 'Time-out recorded' : 'Student attendance')) + '</small></div><span class="activity-action ' + tone + '">' + esc(action) + '</span><time class="activity-time">' + prettyTime(time) + '</time></div>';
+      return '<div class="activity-row"><span class="activity-icon ' + tone + '">' + icon(isOut ? 'arrowOut' : status === 'Late' ? 'warning' : 'check', 18) + '</span><div><strong>' + esc(row.name || row.student_name || 'Student') + '</strong><small>' + esc(meta || (isOut ? 'Time-out recorded' : 'Student attendance')) + '</small></div><span class="activity-action ' + tone + '">' + esc(action) + '</span><time class="activity-time">' + prettyTime(time) + '</time></div>';
     }).join('');
   }
-  function snapshotStat(icon, label, value, detail, tone, href = '') {
-    return '<article class="snapshot-stat ' + tone + '"><span class="snapshot-icon">' + icon + '</span><div class="snapshot-copy"><span>' + label + '</span><strong>' + esc(value) + '</strong><small>' + (href ? '<a href="' + href + '" data-nav>' + detail + ' →</a>' : detail) + '</small></div></article>';
+  function snapshotStat(iconMarkup, label, value, detail, tone, href = '') {
+    return '<article class="snapshot-stat ' + tone + '"><span class="snapshot-icon">' + iconMarkup + '</span><div class="snapshot-copy"><span>' + label + '</span><strong>' + esc(value) + '</strong><small>' + (href ? '<a href="' + href + '" data-nav>' + detail + ' ' + icon('arrowIn', 12) + '</a>' : detail) + '</small></div></article>';
   }
   async function loadDashboard() {
     try {
@@ -337,24 +364,24 @@
       (dash.by_grade || []).forEach(row => { counts[row.grade] = Number(row.enrolled || 0); });
       content().innerHTML =
         '<nav class="dashboard-quick-actions" aria-label="Quick actions">' +
-          '<a href="/records.php" data-nav><span class="quick-action-icon">▣</span>Manage students</a>' +
-          '<a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav><span class="quick-action-icon">◷</span>Today’s logs</a>' +
-          '<a href="/analytics.php?period=today" data-nav><span class="quick-action-icon">▥</span>Today’s report</a>' +
-          (state.user.role === 'Admin' ? '<a href="/device.php" data-nav><span class="quick-action-icon">⌁</span>Device settings</a>' : '') +
+          '<a href="/records.php" data-nav><span class="quick-action-icon">' + icon('records', 16) + '</span>Manage students</a>' +
+          '<a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav><span class="quick-action-icon">' + icon('logs', 16) + '</span>Today’s logs</a>' +
+          '<a href="/analytics.php?period=today" data-nav><span class="quick-action-icon">' + icon('analytics', 16) + '</span>Today’s report</a>' +
+          (state.user.role === 'Admin' ? '<a href="/device.php" data-nav><span class="quick-action-icon">' + icon('device', 16) + '</span>Device settings</a>' : '') +
         '</nav>' +
         '<div class="device-banner" id="live-scanner"></div>' +
-        '<section class="card snapshot-panel"><div class="section-title"><div><h2>Today’s Attendance Snapshot</h2><p>Date: ' + prettyDate(dash.date) + ' · ' + esc(state.user.assigned_grade || 'All grades') + '</p></div><a class="btn btn-soft" href="/analytics.php?period=today" data-nav>Full Analytics &amp; Report →</a></div>' +
+        '<section class="card snapshot-panel"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('analytics', 18) + '</span><div><h2>Today’s Attendance Snapshot</h2><p>Date: ' + prettyDate(dash.date) + ' · ' + esc(state.user.assigned_grade || 'All grades') + '</p></div></div><a class="btn btn-soft" href="/analytics.php?period=today" data-nav>' + icon('analytics', 16) + ' Full Analytics &amp; Report</a></div>' +
           '<div class="snapshot-grid">' +
-            snapshotStat('♙', 'ENROLLED ACTIVE', summary.enrolled || 0, 'Eligible students', 'enrolled') +
-            snapshotStat('✓', 'PRESENT TODAY', summary.present || 0, (summary.attendance_rate || 0) + '% attended today', 'present') +
-            snapshotStat('◷', 'LATE ARRIVALS', summary.late || 0, 'Arrived after cutoff', 'late') +
-            snapshotStat('—', 'ABSENT TODAY', summary.absent || 0, 'View absent students', 'absent', '/analytics.php?period=today') +
+            snapshotStat(icon('student', 19), 'ENROLLED ACTIVE', summary.enrolled || 0, 'Eligible students', 'enrolled') +
+            snapshotStat(icon('check', 19), 'PRESENT TODAY', summary.present || 0, (summary.attendance_rate || 0) + '% attended today', 'present') +
+            snapshotStat(icon('logs', 19), 'LATE ARRIVALS', summary.late || 0, 'Arrived after cutoff', 'late') +
+            snapshotStat(icon('warning', 19), 'ABSENT TODAY', summary.absent || 0, 'View absent students', 'absent', '/analytics.php?period=today') +
           '</div></section>' +
-        '<section class="card activity-panel"><div class="dashboard-section-heading"><div><h2>Recent attendance activity</h2><p>Today’s latest check-ins and check-outs. New RFID scans appear here live.</p></div><a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav>View full history →</a></div><div class="activity-list" id="recent-activity">' + activityRows(dash.recent) + '</div></section>' +
+        '<section class="card activity-panel"><div class="dashboard-section-heading"><div class="section-heading-copy"><span class="section-icon">' + icon('logs', 18) + '</span><div><h2>Recent attendance activity</h2><p>Today’s latest check-ins and check-outs. New RFID scans appear here live.</p></div></div><a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav>View full history ' + icon('arrowIn', 14) + '</a></div><div class="activity-list" id="recent-activity">' + activityRows(dash.recent) + '</div></section>' +
         '<div class="grid grid-2 dashboard-detail-grid">' +
-          '<section class="card attendance-rate-card"><div class="section-title"><div><h2>Attendance rate</h2><p>Students present today</p></div><span class="rate-number">' + esc(summary.attendance_rate || 0) + '%</span></div><div class="rate-track"><span style="width:' + Math.max(0, Math.min(100, Number(summary.attendance_rate || 0))) + '%"></span></div><div class="summary-inline"><span>On campus <strong>' + esc(summary.present || 0) + '</strong> of <strong>' + esc(summary.enrolled || 0) + '</strong></span><a href="/analytics.php?period=today" data-nav>View report →</a></div></section>' +
-          '<section class="card"><div class="section-title"><div><h2>Students by grade</h2><p>Active student enrollment</p></div><a class="btn btn-secondary" href="/records.php" data-nav>Manage records</a></div><div class="grade-grid">' +
-            grades.filter(grade => state.user.role === 'Admin' || state.user.assigned_grade === grade).map((grade, index) => '<div class="grade-card grade-tone-' + (index % 6) + '"><span class="grade-card-icon">♙</span><div><strong>' + grade + '</strong><div class="grade-count">' + (counts[grade] || 0) + '</div><small>active students</small></div></div>').join('') +
+          '<section class="card attendance-rate-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('analytics', 18) + '</span><div><h2>Attendance rate</h2><p>Students present today</p></div></div><span class="rate-number">' + esc(summary.attendance_rate || 0) + '%</span></div><div class="rate-track"><span style="width:' + Math.max(0, Math.min(100, Number(summary.attendance_rate || 0))) + '%"></span></div><div class="summary-inline"><span>On campus <strong>' + esc(summary.present || 0) + '</strong> of <strong>' + esc(summary.enrolled || 0) + '</strong></span><a href="/analytics.php?period=today" data-nav>View report ' + icon('arrowIn', 14) + '</a></div></section>' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('student', 18) + '</span><div><h2>Students by grade</h2><p>Active student enrollment</p></div></div><a class="btn btn-secondary" href="/records.php" data-nav>' + icon('records', 16) + ' Manage records</a></div><div class="grade-grid">' +
+            grades.filter(grade => state.user.role === 'Admin' || state.user.assigned_grade === grade).map((grade, index) => '<div class="grade-card grade-tone-' + (index % 6) + '"><span class="grade-card-icon">' + icon('student', 17) + '</span><div><strong>' + grade + '</strong><div class="grade-count">' + (counts[grade] || 0) + '</div><small>active students</small></div></div>').join('') +
           '</div></section>' +
         '</div>' +
         (state.user.role === 'Teacher' && !grades.includes(state.user.assigned_grade) ? '<div class="notice" style="margin-top:16px">Your account does not have a grade assignment yet. Ask an Admin to assign your class before managing student attendance.</div>' : '') +
@@ -377,8 +404,8 @@
 
   const studentRow = student => '<tr data-record-search="' + esc([student.name || '', student.rfid || '', student.grade || '', student.lrn || '', student.section || ''].join(' ').toLowerCase()) + '">' +
     '<td><div class="student-cell">' + avatar(student.name, student.photo ? '/api/photos/student/' + encodeURIComponent(student.id) : '') + '<div><strong>' + esc(student.name) + '</strong><small>' + esc(student.section || 'No section') + '</small></div></div></td>' +
-    '<td class="mono">' + esc(student.rfid) + '</td><td>' + esc(student.grade) + '</td><td>' + esc(student.lrn || '—') + '</td><td>' + statusBadge(student.status) + '</td>' +
-    '<td><div class="table-actions"><button class="btn btn-soft" data-action="student-view" data-id="' + student.id + '">View</button><button class="btn btn-secondary" data-action="student-edit" data-id="' + student.id + '">Edit</button><button class="btn btn-danger" data-action="student-delete" data-id="' + student.id + '">Delete</button></div></td></tr>';
+    '<td class="mono">' + esc(student.rfid) + '</td><td>' + esc(student.grade) + '</td><td class="mono">' + esc(student.lrn || '—') + '</td><td>' + statusBadge(student.status) + '</td>' +
+    '<td><div class="table-actions record-actions"><button class="btn btn-soft icon-action" title="View student" aria-label="View student" data-action="student-view" data-id="' + student.id + '">' + icon('eye', 15) + '</button><button class="btn btn-secondary icon-action" title="Edit student" aria-label="Edit student" data-action="student-edit" data-id="' + student.id + '">' + icon('edit', 15) + '</button><button class="btn btn-danger icon-action" title="Delete student" aria-label="Delete student" data-action="student-delete" data-id="' + student.id + '">' + icon('trash', 15) + '</button></div></td></tr>';
   async function loadRecords(filters = {}) {
     const params = new URLSearchParams();
     const page = Math.max(1, Number(filters.page || 1));
@@ -399,17 +426,17 @@
         const assignment = teachers.length
           ? teachers.map(name => '<span class="teacher-chip">' + esc(name) + '</span>').join('')
           : '<span class="muted">No teacher assigned</span>';
-        return '<section class="grade-section"><header class="grade-head"><div class="grade-head-title"><div><h2>' + esc(grade) + '</h2><p>' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</p></div><input class="grade-search" data-grade-search aria-label="Search ' + esc(grade) + ' students" placeholder="Search name…"></div><div class="grade-teachers"><strong>Assigned teacher' + (teachers.length === 1 ? '' : 's') + ':</strong> ' + assignment + (admin ? ' <a href="/users.php" data-nav class="btn btn-soft">Manage</a>' : '') + '</div></header>' +
-          (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade</th><th>LRN</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows.map(studentRow).join('') + '</tbody></table></div><div class="empty grade-search-empty" hidden>No students match this grade search.</div>' : '<div class="empty">No students match this grade and filter.</div>') +
+        return '<section class="grade-section"><header class="grade-head"><div class="grade-head-title"><div class="grade-title-copy"><span class="grade-title-icon">' + icon('student', 18) + '</span><div><h2>' + esc(grade) + '</h2><p>' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</p></div></div><label class="grade-search-wrap" aria-label="Search students in ' + esc(grade) + '">' + icon('search', 16) + '<input class="grade-search" data-grade-search aria-label="Search ' + esc(grade) + ' students" placeholder="Search name…"></label></div><div class="grade-teachers"><span class="teacher-label">' + icon('users', 14) + ' Assigned teacher' + (teachers.length === 1 ? '' : 's') + ':</span> ' + assignment + (admin ? ' <a href="/users.php" data-nav class="btn btn-soft grade-manage">' + icon('users', 14) + ' Manage</a>' : '') + '</div></header>' +
+          (rows.length ? '<div class="table-wrap student-record-table"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade</th><th>LRN</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows.map(studentRow).join('') + '</tbody></table></div><div class="empty grade-search-empty" hidden>No students match this grade search.</div>' : '<div class="empty grade-empty"><span>' + icon('student', 22) + '</span><strong>No student records</strong><small>No students match this grade and filter.</small></div>') +
         '</section>';
       }).join('');
       content().innerHTML =
-        '<section class="card"><form class="toolbar" data-form="students-filter">' +
+        '<section class="card records-filter-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('filter', 18) + '</span><div><h2>Find student records</h2><p>Search by name, RFID, grade, or LRN.</p></div></div><span class="record-total-chip">' + icon('student', 15) + ' ' + esc(result.total || 0) + ' students</span></div><form class="toolbar records-toolbar" data-form="students-filter">' +
           '<div class="field search"><label for="student-search">Search students</label><input class="filter-input" id="student-search" name="search" value="' + esc(filters.search || '') + '" placeholder="Name, RFID, or LRN"></div>' +
           (admin ? '<div class="field"><label for="student-grade">Grade</label><select class="filter-input" id="student-grade" name="grade"><option value="">All grades</option>' + gradeOptions(filters.grade || '') + '</select></div>' : '') +
           '<div class="field"><label for="student-status">Status</label><select class="filter-input" id="student-status" name="status"><option value="">All statuses</option><option value="Active"' + (filters.status === 'Active' ? ' selected' : '') + '>Active</option><option value="Inactive"' + (filters.status === 'Inactive' ? ' selected' : '') + '>Inactive</option></select></div>' +
-          '<button class="btn btn-primary" type="submit">Search</button><button class="btn btn-secondary" type="button" data-action="student-add">＋ Add student</button><button class="btn btn-secondary" type="button" data-action="tap-open">⌁ Tap to register</button><button class="btn btn-secondary" type="button" data-action="students-csv">↓ Download CSV</button>' +
-        '</form><div class="summary-inline"><span>Total matching students <strong>' + esc(result.total || 0) + '</strong></span><span>Each grade shows its assigned teacher.</span></div></section>' +
+          '<button class="btn btn-primary" type="submit">' + icon('search', 16) + ' Search</button><button class="btn btn-secondary" type="button" data-action="student-add">' + icon('plus', 16) + ' Add student</button><button class="btn btn-secondary" type="button" data-action="tap-open">' + icon('scan', 16) + ' Tap to register</button><button class="btn btn-secondary" type="button" data-action="students-csv">' + icon('download', 16) + ' Download CSV</button>' +
+        '</form><div class="summary-inline"><span>Each grade shows its assigned teacher.</span></div></section>' +
         (sections ? '<div class="records-grid">' + sections + '</div>' : '<div class="card empty">' + (!admin && !grades.includes(state.user.assigned_grade) ? 'Your teacher account has no valid grade assignment yet. Ask an Admin to assign your grade.' : 'No grade records to show.') + '</div>') +
         (result.page_count > 1 ? '<div class="pagination"><span>Page ' + result.page + ' of ' + result.page_count + ' · ' + result.total + ' students</span><div class="table-actions"><button class="btn btn-secondary" data-action="students-page" data-page="' + (result.page - 1) + '"' + (result.page <= 1 ? ' disabled' : '') + '>Previous</button><button class="btn btn-secondary" data-action="students-page" data-page="' + (result.page + 1) + '"' + (result.page >= result.page_count ? ' disabled' : '') + '>Next</button></div></div>' : '') +
         '<div class="callout" style="margin-top:16px"><strong>Access follows grade assignments.</strong> Teachers can add, update, and view students only in their assigned grade. Admins manage the teacher-to-grade assignments from User Accounts.</div>';
@@ -516,13 +543,13 @@
       const logs = result.logs || [];
       const admin = state.user.role === 'Admin';
       const logRows = logs.length
-        ? logs.map(row => '<tr><td data-label="Date">' + prettyDate(row.date) + '</td><td data-label="Student"><strong>' + esc(row.name) + '</strong></td><td data-label="Grade">' + esc(row.grade || '—') + '</td><td data-label="RFID" class="mono">' + esc(row.rfid) + '</td><td data-label="Time in">' + prettyTime(row.time_in) + '</td><td data-label="Time out">' + prettyTime(row.time_out) + '</td><td data-label="Status"><span class="badge ' + (row.status === 'Late' ? 'late' : '') + '">' + esc(row.status || 'On Time') + '</span></td><td data-label="Action"><button class="btn btn-danger" data-action="log-delete" data-id="' + row.id + '">Delete</button></td></tr>').join('')
+        ? logs.map(row => '<tr><td data-label="Date">' + prettyDate(row.date) + '</td><td data-label="Student"><strong>' + esc(row.name) + '</strong></td><td data-label="Grade">' + esc(row.grade || '—') + '</td><td data-label="RFID" class="mono">' + esc(row.rfid) + '</td><td data-label="Time in">' + prettyTime(row.time_in) + '</td><td data-label="Time out">' + prettyTime(row.time_out) + '</td><td data-label="Status"><span class="badge ' + (row.status === 'Late' ? 'late' : '') + '">' + esc(row.status || 'On Time') + '</span></td><td data-label="Action"><button class="btn btn-danger icon-action" title="Delete log" aria-label="Delete log" data-action="log-delete" data-id="' + row.id + '">' + icon('trash', 15) + '</button></td></tr>').join('')
         : '<tr><td colspan="8"><div class="empty">No attendance logs match these filters.</div></td></tr>';
       const logPages = result.page_count > 1
         ? '<div class="pagination"><span>Page ' + result.page + ' of ' + result.page_count + ' · ' + result.total + ' log entries</span><div class="table-actions"><button class="btn btn-secondary" data-action="logs-page" data-page="' + (result.page - 1) + '"' + (result.page <= 1 ? ' disabled' : '') + '>Previous</button><button class="btn btn-secondary" data-action="logs-page" data-page="' + (result.page + 1) + '"' + (result.page >= result.page_count ? ' disabled' : '') + '>Next</button></div></div>'
         : '';
       content().innerHTML =
-        '<section class="card"><div class="section-title"><div><h2>Student attendance history</h2><p>Time-in and time-out records from RFID scans</p></div><button class="btn btn-secondary" data-action="logs-csv">↓ Export CSV</button></div>' +
+        '<section class="card page-section-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('logs', 18) + '</span><div><h2>Student attendance history</h2><p>Time-in and time-out records from RFID scans</p></div></div><button class="btn btn-secondary" data-action="logs-csv">' + icon('download', 16) + ' Export CSV</button></div>' +
         '<form class="toolbar" data-form="logs-filter">' +
           '<div class="field search"><label>Student search</label><input class="filter-input" name="search" value="' + esc(filters.search || '') + '" placeholder="Search student name or RFID"></div>' +
           '<div class="field"><label>Attendance date</label><input class="filter-input" name="date" type="date" value="' + esc(filters.date || '') + '"></div>' +
@@ -593,26 +620,26 @@
       const absentWidth = distTotal ? Number(summary.absent || 0) * 100 / distTotal : 0;
       const periods = [['today','Today'],['yesterday','Yesterday'],['weekly','7 days'],['monthly','This month'],['yearly','This year'],['custom','Custom']];
       content().innerHTML =
-        '<section class="card"><div class="section-title"><div><h2>Attendance report</h2><p>' + prettyDate(range.start) + ' — ' + prettyDate(range.end) + (grade ? ' · ' + esc(grade) : '') + '</p></div><button class="btn btn-secondary" data-action="absent-csv">↓ Absentees CSV</button></div>' +
-        '<form data-form="analytics-filter" class="toolbar"><div class="field search"><label>Report period</label><div class="filter-pills">' + periods.map(item => '<button class="filter-pill ' + (period === item[0] ? 'active' : '') + '" name="period" value="' + item[0] + '" type="submit">' + item[1] + '</button>').join('') + '</div></div>' +
+        '<section class="card analytics-filter-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('analytics', 18) + '</span><div><h2>Attendance report</h2><p>' + prettyDate(range.start) + ' — ' + prettyDate(range.end) + (grade ? ' · ' + esc(grade) : '') + '</p></div></div><button class="btn btn-secondary" data-action="absent-csv">' + icon('download', 16) + ' Absentees CSV</button></div>' +
+        '<form data-form="analytics-filter" class="toolbar analytics-toolbar"><div class="field search"><label class="filter-caption">' + icon('calendar', 14) + ' Report period</label><div class="filter-pills">' + periods.map(item => '<button class="filter-pill ' + (period === item[0] ? 'active' : '') + '" name="period" value="' + item[0] + '" type="submit">' + item[1] + '</button>').join('') + '</div></div>' +
         '<input type="hidden" name="period" value="' + esc(period) + '">' +
         (admin ? '<div class="field"><label>Grade</label><select class="filter-input" name="grade"><option value="">All grades</option>' + gradeOptions(grade) + '</select></div>' : '') +
         (period === 'custom' ? '<div class="field"><label>Start date</label><input class="filter-input" type="date" name="start_date" value="' + esc(range.start) + '"></div><div class="field"><label>End date</label><input class="filter-input" type="date" name="end_date" value="' + esc(range.end) + '"></div><button class="btn btn-primary" type="submit">Update report</button>' : '') +
         '</form></section>' +
-        '<div class="stats-grid" style="margin-top:15px">' +
-          statCard('♙', 'Active students', summary.enrolled || 0) +
-          statCard('✓', data.is_single_day ? 'Present students' : 'Present student-days', summary.present || 0, 'success') +
-          statCard('◷', data.is_single_day ? 'Late students' : 'Late student-days', summary.late || 0, 'warning') +
-          statCard('—', data.is_single_day ? 'Absent students' : 'Absent student-days', summary.absent || 0, 'danger') +
+        '<div class="stats-grid analytics-stats">' +
+          statCard(icon('student', 17), 'Active students', summary.enrolled || 0) +
+          statCard(icon('check', 17), data.is_single_day ? 'Present students' : 'Present student-days', summary.present || 0, 'success') +
+          statCard(icon('logs', 17), data.is_single_day ? 'Late students' : 'Late student-days', summary.late || 0, 'warning') +
+          statCard(icon('warning', 17), data.is_single_day ? 'Absent students' : 'Absent student-days', summary.absent || 0, 'danger') +
         '</div>' +
         (state.user.role === 'Teacher' && !grades.includes(state.user.assigned_grade) ? '<div class="notice" style="margin-top:15px">Your account has no valid grade assignment. Ask an Admin to assign your grade before viewing reports.</div>' : '') +
-        '<section class="card" style="margin-top:15px"><div class="section-title"><div><h2>' + (data.is_single_day ? 'Hourly attendance velocity' : 'Daily attendance vs absences') + '</h2><p>' + esc(data.operating_days || 1) + ' observed attendance day' + (Number(data.operating_days) === 1 ? '' : 's') + ' · ' + (data.is_single_day ? 'Students by time-in hour' : 'Present and absent student-days') + '</p></div></div>' + (data.is_single_day ? hourlyChart(data.hourly) : barChart(data.daily)) + '</section>' +
-        '<section class="card" style="margin-top:15px"><div class="section-title"><div><h2>Status distribution</h2><p>Attendance totals for the selected period</p></div></div><div class="dist-track"><span class="dist-on-time" style="width:' + onTimeWidth + '%"></span><span class="dist-late" style="width:' + lateWidth + '%"></span><span class="dist-absent" style="width:' + absentWidth + '%"></span></div><div class="summary-inline"><span><i class="legend-dot present-dot"></i> On time <strong>' + (summary.on_time || 0) + '</strong></span><span><i class="legend-dot late-dot"></i> Late <strong>' + (summary.late || 0) + '</strong></span><span><i class="legend-dot absent-dot"></i> Absent <strong>' + (summary.absent || 0) + '</strong></span><span>Attendance rate <strong>' + (summary.attendance_rate || 0) + '%</strong></span></div></section>' +
-        '<section class="card" style="margin-top:15px"><div class="section-title"><div><h2>Grade-level attendance comparison</h2><p>Attendance rates across the selected period</p></div></div><div class="table-wrap"><table><thead><tr><th>Grade</th><th>Active students</th><th>Present student-days</th><th>Late</th><th>Absent student-days</th><th>Attendance rate</th></tr></thead><tbody>' +
+        '<section class="card analytics-chart-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('analytics', 18) + '</span><div><h2>' + (data.is_single_day ? 'Hourly attendance velocity' : 'Daily attendance vs absences') + '</h2><p>' + esc(data.operating_days || 1) + ' observed attendance day' + (Number(data.operating_days) === 1 ? '' : 's') + ' · ' + (data.is_single_day ? 'Students by time-in hour' : 'Present and absent student-days') + '</p></div></div></div>' + (data.is_single_day ? hourlyChart(data.hourly) : barChart(data.daily)) + '</section>' +
+        '<section class="card analytics-distribution-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon"><span class="legend-dot present-dot"></span></span><div><h2>Status distribution</h2><p>Attendance totals for the selected period</p></div></div></div><div class="dist-track"><span class="dist-on-time" style="width:' + onTimeWidth + '%"></span><span class="dist-late" style="width:' + lateWidth + '%"></span><span class="dist-absent" style="width:' + absentWidth + '%"></span></div><div class="summary-inline"><span><i class="legend-dot present-dot"></i> On time <strong>' + (summary.on_time || 0) + '</strong></span><span><i class="legend-dot late-dot"></i> Late <strong>' + (summary.late || 0) + '</strong></span><span><i class="legend-dot absent-dot"></i> Absent <strong>' + (summary.absent || 0) + '</strong></span><span>Attendance rate <strong>' + (summary.attendance_rate || 0) + '%</strong></span></div></section>' +
+        '<section class="card analytics-grade-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('records', 18) + '</span><div><h2>Grade-level attendance comparison</h2><p>Attendance rates across the selected period</p></div></div></div><div class="table-wrap"><table><thead><tr><th>Grade</th><th>Active students</th><th>Present student-days</th><th>Late</th><th>Absent student-days</th><th>Attendance rate</th></tr></thead><tbody>' +
           ((data.by_grade || []).length ? data.by_grade.map(row => '<tr><td><strong>' + esc(row.grade) + '</strong></td><td>' + row.enrolled + '</td><td>' + row.present + '</td><td>' + row.late + '</td><td>' + row.absent + '</td><td><span class="badge">' + row.attendance_rate + '%</span></td></tr>').join('') : '<tr><td colspan="6"><div class="empty">No grade data available.</div></td></tr>') +
         '</tbody></table></div></section>' +
-        '<section class="card" style="margin-top:15px"><div class="section-title"><div><h2>' + (data.is_single_day ? 'Students absent on this date' : 'At-risk students') + '</h2><p>' + (data.is_single_day ? 'Students without a time-in scan for this date.' : 'Students who missed one or more observed school days in this range.') + '</p></div><span class="badge">' + (data.absentees || []).length + ' listed</span></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade / Section</th>' + (data.is_single_day ? '<th>Status</th>' : '<th>Days absent</th><th>Absence rate</th>') + '<th>Guardian</th><th>Contact</th><th>Action</th></tr></thead><tbody>' +
-          ((data.absentees || []).length ? data.absentees.map(student => '<tr><td><div class="student-cell">' + avatar(student.name, student.photo ? '/api/photos/student/' + encodeURIComponent(student.id) : '') + '<strong>' + esc(student.name) + '</strong></div></td><td class="mono">' + esc(student.rfid) + '</td><td>' + esc(student.grade) + ' · ' + esc(student.section || '—') + '</td>' + (data.is_single_day ? '<td><span class="badge inactive">Absent</span></td>' : '<td>' + student.days_absent + ' / ' + data.operating_days + ' days</td><td><span class="badge late">' + student.absence_rate + '% missed</span></td>') + '<td>' + esc(student.guardian_name || '—') + '</td><td>' + (student.guardian_phone ? '<a href="tel:' + esc(student.guardian_phone) + '">' + esc(student.guardian_phone) + '</a>' : student.guardian_email ? '<a href="mailto:' + esc(student.guardian_email) + '">' + esc(student.guardian_email) + '</a>' : '—') + '</td><td><button class="btn btn-soft" data-action="student-view" data-id="' + student.id + '">View</button></td></tr>').join('') : '<tr><td colspan="8"><div class="empty">No absent or at-risk students for this period.</div></td></tr>') +
+        '<section class="card analytics-absent-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('warning', 18) + '</span><div><h2>' + (data.is_single_day ? 'Students absent on this date' : 'At-risk students') + '</h2><p>' + (data.is_single_day ? 'Students without a time-in scan for this date.' : 'Students who missed one or more observed school days in this range.') + '</p></div></div><span class="badge">' + (data.absentees || []).length + ' listed</span></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade / Section</th>' + (data.is_single_day ? '<th>Status</th>' : '<th>Days absent</th><th>Absence rate</th>') + '<th>Guardian</th><th>Contact</th><th>Action</th></tr></thead><tbody>' +
+          ((data.absentees || []).length ? data.absentees.map(student => '<tr><td><div class="student-cell">' + avatar(student.name, student.photo ? '/api/photos/student/' + encodeURIComponent(student.id) : '') + '<strong>' + esc(student.name) + '</strong></div></td><td class="mono">' + esc(student.rfid) + '</td><td>' + esc(student.grade) + ' · ' + esc(student.section || '—') + '</td>' + (data.is_single_day ? '<td><span class="badge inactive">Absent</span></td>' : '<td>' + student.days_absent + ' / ' + data.operating_days + ' days</td><td><span class="badge late">' + student.absence_rate + '% missed</span></td>') + '<td>' + esc(student.guardian_name || '—') + '</td><td>' + (student.guardian_phone ? '<a href="tel:' + esc(student.guardian_phone) + '">' + esc(student.guardian_phone) + '</a>' : student.guardian_email ? '<a href="mailto:' + esc(student.guardian_email) + '">' + esc(student.guardian_email) + '</a>' : '—') + '</td><td><button class="btn btn-soft" data-action="student-view" data-id="' + student.id + '">' + icon('eye', 15) + ' View</button></td></tr>').join('') : '<tr><td colspan="8"><div class="empty">No absent or at-risk students for this period.</div></td></tr>') +
         '</tbody></table></div></section>';
       state.analyticsData = data;
       state.analyticsRange = range;
@@ -625,14 +652,14 @@
       const result = await api('/api/users');
       const users = result.users || [];
       content().innerHTML =
-        '<section class="card"><div class="section-title"><div><h2>Accounts and teacher assignments</h2><p>Assign each teacher to a grade so student access stays organized.</p></div><button class="btn btn-primary" data-action="user-add">＋ Add account</button></div>' +
-        '<div class="callout"><strong>Grade assignment:</strong> each Teacher account can be assigned to one grade. The assigned teacher names are shown on Student Records.</div>' +
-        '<div class="summary-inline"><span><strong>' + users.filter(user => user.role === 'Teacher').length + '</strong> teachers</span><span><strong>' + users.filter(user => user.status === 'Pending').length + '</strong> pending requests</span><span><strong>' + users.filter(user => user.role === 'Admin').length + '</strong> admins</span></div></section>' +
-        '<section class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned grade</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+        '<section class="card users-overview-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('users', 18) + '</span><div><h2>Accounts and teacher assignments</h2><p>Assign each teacher to a grade so student access stays organized.</p></div></div><button class="btn btn-primary" data-action="user-add">' + icon('plus', 16) + ' Add account</button></div>' +
+        '<div class="callout">' + icon('records', 16) + '<span><strong>Grade assignment:</strong> each Teacher account can be assigned to a grade. Assigned teacher names are shown on Student Records.</span></div>' +
+        '<div class="account-stats"><div class="account-stat"><span class="account-stat-icon">' + icon('student', 16) + '</span><div><strong>' + users.filter(user => user.role === 'Teacher').length + '</strong><small>Teachers</small></div></div><div class="account-stat"><span class="account-stat-icon pending">' + icon('logs', 16) + '</span><div><strong>' + users.filter(user => user.status === 'Pending').length + '</strong><small>Pending requests</small></div></div><div class="account-stat"><span class="account-stat-icon admin">' + icon('settings', 16) + '</span><div><strong>' + users.filter(user => user.role === 'Admin').length + '</strong><small>Admins</small></div></div></div></section>' +
+        '<section class="card page-section-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('records', 18) + '</span><div><h2>Team directory</h2><p>Review access, grade assignments, and account status.</p></div></div><span class="record-total-chip">' + icon('users', 15) + ' ' + users.length + ' accounts</span></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned grade</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
         (users.length ? users.map(user => '<tr><td><div class="student-cell">' + avatar(user.full_name) + '<div><strong>' + esc(user.full_name) + (Number(user.id) === Number(state.user.id) ? ' <small>(you)</small>' : '') + '</strong><small>' + esc(user.username || '') + '</small></div></div></td><td>' + esc(user.email) + '</td><td>' + esc(user.role) + '</td><td>' + (user.role === 'Teacher' ? esc(user.assigned_grade || 'Unassigned') : '—') + '</td><td>' + statusBadge(user.status) + '</td><td><div class="table-actions">' +
-          (user.status === 'Pending' ? '<button class="btn btn-success" data-action="user-approve" data-id="' + user.id + '">Approve</button>' : '') +
-          '<button class="btn btn-secondary" data-action="user-edit" data-id="' + user.id + '">Edit</button>' +
-          (Number(user.id) !== Number(state.user.id) ? '<button class="btn btn-danger" data-action="user-delete" data-id="' + user.id + '">Delete</button>' : '') +
+          (user.status === 'Pending' ? '<button class="btn btn-success" data-action="user-approve" data-id="' + user.id + '">' + icon('check', 15) + ' Approve</button>' : '') +
+          '<button class="btn btn-secondary" data-action="user-edit" data-id="' + user.id + '">' + icon('edit', 15) + ' Edit</button>' +
+          (Number(user.id) !== Number(state.user.id) ? '<button class="btn btn-danger" data-action="user-delete" data-id="' + user.id + '">' + icon('trash', 15) + ' Delete</button>' : '') +
         '</div></td></tr>').join('') : '<tr><td colspan="6"><div class="empty">No accounts found.</div></td></tr>') +
         '</tbody></table></div></section>';
       state.users = users;
@@ -673,7 +700,7 @@
       const pending = (data.pending || []).length;
       content().innerHTML =
         '<div class="settings-layout"><div>' +
-          '<section class="card"><div class="section-title"><div><h2>My profile</h2><p>Update your account details.</p></div>' + avatar(profile.full_name, pic) + '</div>' +
+          '<section class="card settings-profile-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('users', 18) + '</span><div><h2>My profile</h2><p>Update your account details.</p></div></div>' + avatar(profile.full_name, pic) + '</div>' +
             '<form class="auth-form" data-form="profile-save"><div class="form-grid">' +
               '<div class="field full"><label>Profile picture <small>Optional · JPG, PNG, WebP · up to 1 MB</small></label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>' +
               '<div class="field"><label>Full name</label><input name="full_name" value="' + esc(profile.full_name) + '" required></div>' +
@@ -683,20 +710,20 @@
               '<div class="field"><label>Institutional email</label><input name="institutional_email" type="email" value="' + esc(profile.institutional_email) + '"></div>' +
               '<div class="field"><label>New password</label><input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current"></div>' +
               '<div class="field full"><label>Address</label><textarea name="address">' + esc(profile.address) + '</textarea></div>' +
-            '</div><button class="btn btn-primary" type="submit">Save profile</button></form>' +
+            '</div><button class="btn btn-primary" type="submit">' + icon('check', 16) + ' Save profile</button></form>' +
             '<div class="notice" style="margin-top:12px">After changing your email or password, sign out and sign in again to refresh your session.</div>' +
           '</section>' +
-          '<section class="card"><div class="section-title"><div><h2>Appearance</h2><p>Choose a comfortable display for this browser.</p></div></div><div class="setting-row"><div><strong>Color theme</strong><small>The dashboard opens in light mode by default.</small></div><button class="btn btn-secondary" data-action="theme">' + (state.theme === 'dark' ? 'Use light mode' : 'Use dark mode') + '</button></div></section>' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('sun', 18) + '</span><div><h2>Appearance</h2><p>Choose a comfortable display for this browser.</p></div></div></div><div class="setting-row"><div><strong>Color theme</strong><small>The dashboard opens in light mode by default.</small></div><button class="btn btn-secondary" data-action="theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 16) + ' ' + (state.theme === 'dark' ? 'Use light mode' : 'Use dark mode') + '</button></div></section>' +
         '</div><div>' +
-          (admin ? '<section class="card"><div class="section-title"><div><h2>Attendance time rules</h2><p>Used by the RFID reader to set on-time, late, and time-out results.</p></div></div><form class="auth-form" data-form="time-save">' +
+          (admin ? '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('logs', 18) + '</span><div><h2>Attendance time rules</h2><p>Used by the RFID reader to set on-time, late, and time-out results.</p></div></div></div><form class="auth-form" data-form="time-save">' +
             '<div class="field"><label>Time-in opens</label><input name="timein_start" type="time" value="' + esc(data.time_settings?.timein_start || '07:00') + '" required></div>' +
             '<div class="field"><label>Late after</label><input name="late_time" type="time" value="' + esc(data.time_settings?.late_time || '08:00') + '" required></div>' +
             '<div class="field"><label>Time-out opens</label><input name="timeout_start" type="time" value="' + esc(data.time_settings?.timeout_start || '15:00') + '" required></div>' +
-            '<button class="btn btn-primary" type="submit">Save attendance times</button></form></section>' : '') +
-          (admin ? '<section class="card"><div class="section-title"><div><h2>Teacher requests</h2><p>' + pending + ' request' + (pending === 1 ? '' : 's') + ' waiting for review.</p></div><a class="btn btn-secondary" href="/users.php" data-nav>All accounts</a></div>' +
-            (pending ? data.pending.map(user => '<div class="setting-row"><div><strong>' + esc(user.full_name) + '</strong><small>' + esc(user.email) + ' · ' + esc(user.assigned_grade || 'No grade') + '</small></div><div class="table-actions"><button class="btn btn-success" data-action="approve-pending" data-id="' + user.id + '">Approve</button><button class="btn btn-danger" data-action="decline-pending" data-id="' + user.id + '">Decline</button></div></div>').join('') : '<div class="empty">No pending requests.</div>') + '</section>' : '') +
-          (admin ? '<section class="card"><div class="section-title"><div><h2>Guardian email alerts</h2><p>Optional Google Apps Script web app link.</p></div></div><form class="auth-form" data-form="email-save"><div class="field"><label>Apps Script web app URL</label><input type="url" name="google_script_url" value="' + esc(data.google_script_url || '') + '" placeholder="https://script.google.com/macros/s/.../exec"><small>Keep blank to leave automatic emails off. This does not affect RFID attendance scans.</small></div><button class="btn btn-secondary" type="submit">Save email setting</button></form></section>' : '') +
-          '<section class="card"><div class="section-title"><div><h2>Your access</h2><p>Role and attendance scope</p></div></div><div class="setting-row"><div><strong>' + esc(profile.role) + '</strong><small>Account role</small></div><span class="badge">' + esc(profile.status) + '</span></div><div class="setting-row"><div><strong>' + esc(profile.assigned_grade || 'All grades') + '</strong><small>Grade assignment</small></div></div></section>' +
+            '<button class="btn btn-primary" type="submit">' + icon('check', 16) + ' Save attendance times</button></form></section>' : '') +
+          (admin ? '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('users', 18) + '</span><div><h2>Teacher requests</h2><p>' + pending + ' request' + (pending === 1 ? '' : 's') + ' waiting for review.</p></div></div><a class="btn btn-secondary" href="/users.php" data-nav>' + icon('users', 15) + ' All accounts</a></div>' +
+            (pending ? data.pending.map(user => '<div class="setting-row"><div><strong>' + esc(user.full_name) + '</strong><small>' + esc(user.email) + ' · ' + esc(user.assigned_grade || 'No grade') + '</small></div><div class="table-actions"><button class="btn btn-success" data-action="approve-pending" data-id="' + user.id + '">' + icon('check', 15) + ' Approve</button><button class="btn btn-danger" data-action="decline-pending" data-id="' + user.id + '">' + icon('close', 15) + ' Decline</button></div></div>').join('') : '<div class="empty">No pending requests.</div>') + '</section>' : '') +
+          (admin ? '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('device', 18) + '</span><div><h2>Guardian email alerts</h2><p>Optional Google Apps Script web app link.</p></div></div></div><form class="auth-form" data-form="email-save"><div class="field"><label>Apps Script web app URL</label><input type="url" name="google_script_url" value="' + esc(data.google_script_url || '') + '" placeholder="https://script.google.com/macros/s/.../exec"><small>Keep blank to leave automatic emails off. This does not affect RFID attendance scans.</small></div><button class="btn btn-secondary" type="submit">' + icon('check', 16) + ' Save email setting</button></form></section>' : '') +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('settings', 18) + '</span><div><h2>Your access</h2><p>Role and attendance scope</p></div></div></div><div class="setting-row"><div><strong>' + esc(profile.role) + '</strong><small>Account role</small></div><span class="badge">' + esc(profile.status) + '</span></div><div class="setting-row"><div><strong>' + esc(profile.assigned_grade || 'All grades') + '</strong><small>Grade assignment</small></div></div></section>' +
         '</div></div>';
     } catch (error) { pageError(error); }
   }
@@ -716,11 +743,11 @@
       const field = (name, label, value, type = 'text', extra = '') => '<div class="field"><label>' + label + '</label><input name="' + name + '" type="' + type + '" value="' + esc(value == null ? '' : value) + '" ' + extra + '></div>';
   const displayFields = displayNames.map(item => field('display.' + item[0], item[1], display[item[0]] || '', 'text', 'maxlength="32"')).join('');
       content().innerHTML =
-        '<section class="card"><div class="section-title"><div><h2>Reader connection</h2><p>' + (result.configured ? 'Manage the settings saved for your ESP32 reader.' : 'First-time setup is needed before the ESP32 can fetch settings.') + '</p></div><span class="status-pill"><span class="dot"></span> Check reader from Dashboard</span></div>' +
+        '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('device', 18) + '</span><div><h2>Reader connection</h2><p>' + (result.configured ? 'Manage the settings saved for your ESP32 reader.' : 'First-time setup is needed before the ESP32 can fetch settings.') + '</p></div></div><span class="status-pill"><span class="dot"></span> Check reader from Dashboard</span></div>' +
         '<div class="callout"><strong>Cloudflare reader endpoint.</strong> These settings control what the ESP32 receives from <code>esp32_config.php</code>. Set the board’s config URL to this Cloudflare workers.dev site in Arduino IDE, then save the matching device key here before testing scans.</div></section>' +
         (!result.configured ? '<div class="notice" style="margin:12px 0">No device settings are saved in Cloudflare yet. Enter the key already stored in your ESP32 sketch and its Wi-Fi details. If you leave the key blank, a new key will be generated and the sketch must be updated to match.</div>' : '') +
         '<form class="auth-form" data-form="device-save">' +
-          '<section class="card"><div class="section-title"><div><h2>Device and network</h2><p>Website-side settings returned to the board.</p></div><label class="setting-row" style="border:0;padding:0"><span style="font-weight:700">Reader enabled</span><input class="switch" type="checkbox" name="enabled"' + (cfg.enabled === false ? '' : ' checked') + '></label></div>' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('device', 18) + '</span><div><h2>Device and network</h2><p>Website-side settings returned to the board.</p></div></div><label class="setting-row" style="border:0;padding:0"><span style="font-weight:700">Reader enabled</span><input class="switch" type="checkbox" name="enabled"' + (cfg.enabled === false ? '' : ' checked') + '></label></div>' +
             '<div class="form-grid">' +
               field('device_name','Reader name',cfg.device_name || 'Main Gate Reader') + field('location','Location',cfg.location || 'Main Entrance') +
               field('server_url','Server base URL',cfg.server_url || location.origin,'url','required') +
@@ -732,7 +759,7 @@
               field('scan_debounce_ms','Scan debounce (milliseconds)',cfg.scan_debounce_ms || 1500,'number','min="250" max="10000"') +
             '</div><div class="notice" style="margin-top:13px">Wi-Fi credentials are not shown after they are saved. Leave the password blank to keep the stored value.</div>' +
           '</section>' +
-          '<section class="card"><div class="section-title"><div><h2>Display screen</h2><p>Text and hardware profile for the ESP32 display.</p></div><label class="setting-row" style="border:0;padding:0"><span style="font-weight:700">Display on</span><input class="switch" type="checkbox" name="display.enabled"' + (display.enabled === false ? '' : ' checked') + '></label></div>' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('analytics', 18) + '</span><div><h2>Display screen</h2><p>Text and hardware profile for the ESP32 display.</p></div></div><label class="setting-row" style="border:0;padding:0"><span style="font-weight:700">Display on</span><input class="switch" type="checkbox" name="display.enabled"' + (display.enabled === false ? '' : ' checked') + '></label></div>' +
             '<div class="form-grid">' +
               '<div class="field"><label>Display type</label><select name="display.type"><option value="lcd_i2c_16x2"' + ((display.type || 'lcd_i2c_16x2') === 'lcd_i2c_16x2' ? ' selected' : '') + '>LCD I2C · 16 × 2</option><option value="lcd_i2c_20x4"' + (display.type === 'lcd_i2c_20x4' ? ' selected' : '') + '>LCD I2C · 20 × 4</option><option value="oled_ssd1306_128x64"' + (display.type === 'oled_ssd1306_128x64' ? ' selected' : '') + '>OLED SSD1306 · 128 × 64</option></select></div>' +
               '<div class="field"><label>I2C address</label><input name="display.i2c_address" value="' + esc(display.i2c_address || '0x27') + '" maxlength="8"></div>' +
@@ -744,17 +771,17 @@
             '<div class="reader-preview"><div class="screen"><div id="preview-line1">' + esc(display.idle_line_1 || 'Smart Attendance') + '</div><div id="preview-line2">' + esc(display.idle_line_2 || 'Tap your ID card') + '</div></div></div>' +
             '<div class="notice" style="margin-top:12px">Display type, brightness, and rotation work when the flashed firmware includes a matching display driver. Text supports {name}, {action}, {time}, {status}, {device_name}, and {location}.</div>' +
           '</section>' +
-          '<section class="card"><div class="section-title"><div><h2>Attendance time rules</h2><p>The ESP32 uses these windows when it saves check-ins.</p></div></div><div class="form-grid">' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('logs', 18) + '</span><div><h2>Attendance time rules</h2><p>The ESP32 uses these windows when it saves check-ins.</p></div></div></div><div class="form-grid">' +
             field('timein_start','Time-in opens',result.time_settings?.timein_start || '07:00','time','required') +
             field('late_time','Late after',result.time_settings?.late_time || '08:00','time','required') +
             field('timeout_start','Time-out opens',result.time_settings?.timeout_start || '15:00','time','required') +
           '</div></section>' +
-          '<section class="card"><div class="section-title"><div><h2>Device key</h2><p>Keep this private. The reader uses it to fetch settings.</p></div></div>' +
+          '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('settings', 18) + '</span><div><h2>Device key</h2><p>Keep this private. The reader uses it to fetch settings.</p></div></div></div>' +
             '<div class="form-grid"><div class="field full"><label>Current or existing key</label><div class="password-wrap"><input id="device-key-confirm" type="password" readonly value="' + esc(cfg.device_key || '') + '"><button class="show-password" type="button" data-show-password="device-key-confirm">Show</button></div></div></div>' +
             '<div class="summary-inline"><span>Config endpoint <strong>' + esc(location.origin + '/esp32_config.php?key=••••••') + '</strong></span></div>' +
             '<div class="notice" style="margin-top:12px">Do not rotate this key unless you can also update the ESP32 firmware configuration. Rotating makes the old key stop working.</div>' +
           '</section>' +
-          '<div class="page-actions"><button class="btn btn-primary" type="submit">Save all device settings</button><button class="btn btn-danger" type="button" data-action="device-rotate">Rotate device key</button></div>' +
+          '<div class="page-actions device-actions"><button class="btn btn-primary" type="submit">' + icon('check', 16) + ' Save all device settings</button><button class="btn btn-danger" type="button" data-action="device-rotate">' + icon('settings', 16) + ' Rotate device key</button></div>' +
         '</form>';
     } catch (error) { pageError(error); }
   }
@@ -774,9 +801,10 @@
     document.documentElement.dataset.theme = state.theme;
     const btns = document.querySelectorAll('[data-action="theme"]');
     btns.forEach(btn => {
-      if (btn.closest('.side-bottom')) btn.textContent = state.theme === 'dark' ? 'LIGHT' : 'DARK';
-      else if (btn.getAttribute('aria-label')) btn.textContent = '◐';
-      else btn.textContent = state.theme === 'dark' ? 'Use light mode' : 'Use dark mode';
+      const nextIcon = state.theme === 'dark' ? 'sun' : 'moon';
+      if (btn.closest('.side-bottom')) btn.innerHTML = icon(nextIcon, 17) + '<span>' + (state.theme === 'dark' ? 'LIGHT MODE' : 'DARK MODE') + '</span>';
+      else if (btn.getAttribute('aria-label')) btn.innerHTML = icon(nextIcon, 17);
+      else btn.innerHTML = icon(nextIcon, 16) + ' ' + (state.theme === 'dark' ? 'Use light mode' : 'Use dark mode');
     });
   }
   async function logout() {
