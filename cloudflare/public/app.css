@@ -1065,6 +1065,7 @@ tbody tr:hover { background: #f7faff; }
 .settings-layout > div > .card { margin-bottom: 17px; }
 .settings-layout .field input, .settings-layout .field select, .settings-layout .field textarea { background-color: var(--surface); }
 .settings-profile-card > .section-title > .avatar { width: 49px; height: 49px; }
+.settings-profile-card .profile-photo-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
 .device-actions { justify-content: flex-end; gap: 10px; margin-top: 4px; }
 .device-actions .btn { min-height: 44px; }
 .logs-table-wrap { border-radius: 14px; }

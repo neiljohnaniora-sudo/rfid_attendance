@@ -57,6 +57,34 @@
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const initial = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
   const avatar = (name, src, alt = '') => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img data-photo-src="' + esc(src) + '" alt="' + esc(alt) + '">' : '') + '</span>';
+  async function prepareProfilePhoto(file) {
+    if (file.size <= 1_000_000) return file;
+    if (typeof createImageBitmap !== 'function') throw new Error('This image is over 1 MB. Choose a smaller photo in JPG, PNG, or WebP format.');
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); }
+    catch { throw new Error('This image could not be optimized. Choose a JPG, PNG, or WebP photo.'); }
+    try {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Image optimization is unavailable in this browser.');
+      let scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        canvas.width = Math.max(96, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(96, Math.round(bitmap.height * scale));
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const quality = Math.max(.48, .84 - (attempt % 4) * .12);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+        if (blob && blob.size > 0 && blob.size <= 950_000 && ['image/webp', 'image/png', 'image/jpeg'].includes(blob.type)) {
+          const baseName = file.name.replace(/\.[^.]+$/, '') || 'profile-photo';
+          const extension = blob.type === 'image/png' ? '.png' : blob.type === 'image/jpeg' ? '.jpg' : '.webp';
+          return new File([blob], baseName + extension, { type: blob.type, lastModified: Date.now() });
+        }
+        scale *= .82;
+      }
+      throw new Error('This image is still too large after optimization. Choose a smaller photo.');
+    } finally { bitmap.close?.(); }
+  }
   function updateStudentPhotoLabel(image, loaded) {
     const label = image.closest('.student-detail-photo')?.querySelector('.student-photo-label');
     if (!label) return;
@@ -774,10 +802,10 @@
         '<div class="settings-layout"><div>' +
           '<section class="card settings-profile-card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('users', 18) + '</span><div><h2>My profile</h2><p>Update your account details.</p></div></div>' + avatar(profile.full_name, pic) + '</div>' +
             '<form class="auth-form" data-form="profile-save"><div class="form-grid">' +
-              '<div class="field full"><label>Profile picture <small>Optional · JPG, PNG, WebP · up to 1 MB</small></label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>' +
+              '<div class="field full"><label>Profile picture <small>Optional · JPG, PNG, WebP</small></label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small class="profile-photo-hint" aria-live="polite">Large photos are optimized before upload.</small></div>' +
               '<div class="field"><label>Full name</label><input name="full_name" value="' + esc(profile.full_name) + '" required></div>' +
               '<div class="field"><label>Email</label><input name="email" type="email" value="' + esc(profile.email) + '" required></div>' +
-              '<div class="field"><label>Username</label><input value="' + esc(profile.username) + '" disabled></div>' +
+              '<div class="field"><label>Position</label><input value="' + esc(profile.role || '—') + '" readonly></div>' +
               '<div class="field"><label>Phone</label><input name="phone" value="' + esc(profile.phone) + '"></div>' +
               '<div class="field"><label>Institutional email</label><input name="institutional_email" type="email" value="' + esc(profile.institutional_email) + '"></div>' +
               '<div class="field"><label>New password</label><input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current"></div>' +
@@ -1010,6 +1038,31 @@
   });
 
   document.addEventListener('change', event => {
+    if (event.target.matches('[data-form="profile-save"] [name="photo"]')) {
+      const input = event.target;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        input.value = '';
+        toast('Choose a JPG, PNG, or WebP profile photo.', 'error');
+        return;
+      }
+      const avatarElement = input.closest('.settings-profile-card')?.querySelector('.section-title > .avatar');
+      const previous = avatarElement?.querySelector('img');
+      if (previous?.dataset.photoObjectUrl) URL.revokeObjectURL(previous.dataset.photoObjectUrl);
+      previous?.remove();
+      if (avatarElement) {
+        const image = document.createElement('img');
+        const previewUrl = URL.createObjectURL(file);
+        image.alt = 'Selected profile picture preview';
+        image.dataset.photoObjectUrl = previewUrl;
+        image.src = previewUrl;
+        avatarElement.appendChild(image);
+      }
+      const hint = input.parentElement.querySelector('.profile-photo-hint');
+      if (hint) hint.textContent = file.name + ' selected. Save profile to upload it.';
+      return;
+    }
     if (event.target.matches('#student-grade, #student-status')) {
       const filters = state.recordFilters || {};
       const grade = document.getElementById('student-grade')?.value || '';
@@ -1092,14 +1145,17 @@
         const payload = { ...values }; delete payload.photo;
         if (payload.password) payload.password_hash = await bcryptHash(payload.password);
         delete payload.password;
-        const photo = form.querySelector('[name="photo"]')?.files?.[0];
+        let photo = form.querySelector('[name="photo"]')?.files?.[0];
         if (photo && !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) throw new Error('Use a JPG, PNG, or WebP profile photo.');
-        if (photo && photo.size > 1_000_000) throw new Error('Profile photo must be smaller than 1 MB.');
+        if (photo) photo = await prepareProfilePhoto(photo);
         const savedProfile = await api('/api/settings/profile', { method: 'PUT', body: payload });
         let photoError = '';
         if (photo) {
           const formData = new FormData(); formData.append('photo', photo);
-          try { await api('/api/photos/admin/' + state.user.id, { method: 'POST', body: formData }); }
+          try {
+            await api('/api/photos/admin/' + state.user.id, { method: 'POST', body: formData });
+            state.user.has_profile_pic = true;
+          }
           catch (error) { photoError = error.message; }
         }
         if (savedProfile.user) state.user = { ...state.user, ...savedProfile.user };
