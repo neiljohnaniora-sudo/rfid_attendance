@@ -1,17 +1,23 @@
 // In-memory Worker smoke check. Uses only fake school records and never calls Cloudflare.
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import bcrypt from 'bcryptjs';
 import worker from '../src/index.js';
 import fs from 'node:fs';
 
 const db = new DatabaseSync(':memory:');
 db.exec(fs.readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
+db.exec(fs.readFileSync(new URL('../migrations/0002_auth_rate_limits.sql', import.meta.url), 'utf8'));
+const adminPasswordHash = await bcrypt.hash('local-test-password', 10);
+const teacherPasswordHash = await bcrypt.hash('local-test-password', 10);
+const pendingPasswordHash = await bcrypt.hash('local-test-password', 10);
+db.prepare('INSERT INTO admins(id,full_name,username,email,password,role,status,assigned_grade) VALUES(?,?,?,?,?,?,?,?)')
+  .run(1, 'Test Admin', 'testadmin', 'admin@example.test', adminPasswordHash, 'Admin', 'Active', null);
+db.prepare('INSERT INTO admins(id,full_name,username,email,password,role,status,assigned_grade) VALUES(?,?,?,?,?,?,?,?)')
+  .run(2, 'Test Teacher', 'teacher', 'teacher@example.test', teacherPasswordHash, 'Teacher', 'Active', 'Grade 1');
+db.prepare('INSERT INTO admins(id,full_name,username,email,password,role,status,assigned_grade) VALUES(?,?,?,?,?,?,?,?)')
+  .run(3, 'Pending Teacher', 'pending', 'pending@example.test', pendingPasswordHash, 'Teacher', 'Pending', 'Grade 2');
 db.exec([
-  "INSERT INTO admins(id,full_name,username,email,password,role,status,assigned_grade) VALUES",
-  "(1,'Test Admin','testadmin','admin@example.test','test-hash','Admin','Active',NULL),",
-  "(2,'Test Teacher','teacher','teacher@example.test','test-hash','Teacher','Active','Grade 1'),",
-  "(3,'Pending Teacher','pending','pending@example.test','test-hash','Teacher','Pending','Grade 2');",
   "INSERT INTO students(rfid,name,grade,status,section,guardian_name,guardian_email) VALUES",
   "('TEST-100','Sample Student One','Grade 1','Active','A','Sample Guardian','guardian@example.test'),",
   "('TEST-200','Sample Student Two','Grade 2','Active','B','','');",
@@ -35,9 +41,8 @@ class LocalD1 {
   }
 }
 
-const bridgeSecret = 'local-smoke-bridge-secret-32-characters-minimum';
 const sessionSecret = 'local-smoke-session-secret-32-characters-minimum';
-const bridgeUrl = 'https://local-smoke-bridge.example.test/cloudflare_auth_bridge.php';
+const passwordPepper = 'local-smoke-password-pepper-secret-32-characters';
 const originalFetch = globalThis.fetch;
 const sentEmail = [];
 globalThis.fetch = async (input, init = {}) => {
@@ -46,27 +51,13 @@ globalThis.fetch = async (input, init = {}) => {
     sentEmail.push({ to: destination.searchParams.get('to'), subject: destination.searchParams.get('subject') });
     return new Response('OK');
   }
-  if (String(input) !== bridgeUrl) return originalFetch(input, init);
-  const headers = new Headers(init.headers || {});
-  const body = String(init.body || '');
-  const timestamp = headers.get('X-Auth-Timestamp') || '';
-  const signature = headers.get('X-Auth-Signature') || '';
-  const expected = createHmac('sha256', bridgeSecret).update(timestamp + '\n' + body).digest('hex');
-  if (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 120 || signature !== expected) {
-    return Response.json({ error: 'invalid_signature' }, { status: 401 });
-  }
-  const inputBody = JSON.parse(body);
-  return inputBody.action === 'hash'
-    ? Response.json({ ok: true, hash: 'smoke-hash' })
-    : Response.json({ ok: true });
+  return originalFetch(input, init);
 };
 
 const env = {
   DB: new LocalD1(db),
   SESSION_SECRET: sessionSecret,
-  LEGACY_AUTH_SECRET: bridgeSecret,
-  LEGACY_AUTH_URL: bridgeUrl,
-  LEGACY_ORIGIN: '',
+  PASSWORD_PEPPER: passwordPepper,
   ASSETS: { fetch: async () => new Response('<!doctype html><title>test shell</title>', { headers: { 'Content-Type': 'text/html' } }) },
 };
 const pending = [];
@@ -88,8 +79,11 @@ async function call(path, options = {}, client = null) {
   return { response, data };
 }
 async function signIn(email) {
-  const { response, data } = await call('/api/auth/login', { method: 'POST', body: { email, password: 'local-test-password' } });
-  assert.equal(response.status, 200, 'login should work through the signed password bridge: ' + JSON.stringify(data));
+  const saltResult = await call('/api/auth/salt', { method: 'POST', body: { email } });
+  assert.equal(saltResult.response.status, 200, 'login salt should be available');
+  const passwordHash = await bcrypt.hash('local-test-password', saltResult.data.salt);
+  const { response, data } = await call('/api/auth/login', { method: 'POST', body: { email, password_hash: passwordHash } });
+  assert.equal(response.status, 200, 'Cloudflare-only login should work: ' + JSON.stringify(data));
   const cookie = (response.headers.get('Set-Cookie') || '').split(';')[0];
   assert.ok(cookie.startsWith('smart_attendance_session='), 'login should set a session cookie');
   return { cookie, csrf: data.csrfToken, user: data.user };
@@ -158,7 +152,7 @@ try {
 
   result = await call('/api/users', { method: 'POST', body: {
     full_name: 'Temporary Teacher', email: 'temporary@example.test', username: 'temporary',
-    password: 'temporary-password', role: 'Teacher', status: 'Pending', assigned_grade: 'Grade 3',
+    password_hash: await bcrypt.hash('temporary-password', 12), role: 'Teacher', status: 'Pending', assigned_grade: 'Grade 3',
   } }, admin);
   assert.equal(result.response.status, 201);
   const usersAfterCreate = await call('/api/users', { method: 'GET' }, admin);
@@ -253,7 +247,7 @@ try {
   result = await call('/dashboard.php');
   assert.equal(result.response.status, 200, 'legacy PHP page paths should serve the SPA shell');
 
-  console.log('PASS: auth bridge, admin/teacher scope, CRUD, photos, reports, notifications, device config, RFID, chat, CSRF, and legacy page routes.');
+  console.log('PASS: Cloudflare-only auth, admin/teacher scope, CRUD, photos, reports, notifications, device config, RFID, chat, CSRF, and legacy page routes.');
 } finally {
   await Promise.allSettled(pending);
   globalThis.fetch = originalFetch;

@@ -3,6 +3,7 @@
   "name": "smart-rfid-attendance",
   "main": "src/index.js",
   "compatibility_date": "2026-11-27",
+  "account_id": "144eb4f48026c5ea4155aa8544cdf798",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
@@ -11,13 +12,11 @@
     {
       "binding": "DB",
       "database_name": "smart-rfid-attendance",
-      "database_id": "REPLACE_AFTER_CREATING_D1",
+      "database_id": "3aa81e51-518f-434a-b9af-cf05dc7614d4",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "APP_TIME_ZONE": "Asia/Manila",
-    "LEGACY_AUTH_URL": "",
-    "LEGACY_ORIGIN": ""
+    "APP_TIME_ZONE": "Asia/Manila"
   }
 }

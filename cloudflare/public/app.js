@@ -65,6 +65,12 @@
     }
     return data;
   };
+  const bcryptHash = async (password, saltOrRounds = 12, allowLegacyTruncation = false) => {
+    const bcrypt = window.bcrypt;
+    if (!bcrypt || typeof bcrypt.hash !== 'function') throw new Error('Secure password support did not load. Refresh the page and try again.');
+    if (!allowLegacyTruncation && bcrypt.truncates(password)) throw new Error('Password is too long for this sign-in method. Use 72 bytes or fewer.');
+    return bcrypt.hash(password, saltOrRounds);
+  };
   const toast = (message, type = 'success') => {
     let stack = document.querySelector('.toast-stack');
     if (!stack) { stack = document.createElement('div'); stack.className = 'toast-stack'; document.body.appendChild(stack); }
@@ -655,8 +661,9 @@
       const field = (name, label, value, type = 'text', extra = '') => '<div class="field"><label>' + label + '</label><input name="' + name + '" type="' + type + '" value="' + esc(value == null ? '' : value) + '" ' + extra + '></div>';
   const displayFields = displayNames.map(item => field('display.' + item[0], item[1], display[item[0]] || '', 'text', 'maxlength="32"')).join('');
       content().innerHTML =
-        '<section class="card"><div class="section-title"><div><h2>Reader connection</h2><p>Keep your existing ESP32 settings while preparing the Cloudflare endpoint.</p></div><span class="status-pill"><span class="dot"></span> Check reader from Dashboard</span></div>' +
-        '<div class="callout"><strong>Save before switching the ESP32.</strong> These settings control what the reader receives from <code>esp32_config.php</code>. Keep the current InfinityFree/XAMPP connection active until the new reader endpoint has been confirmed.</div></section>' +
+        '<section class="card"><div class="section-title"><div><h2>Reader connection</h2><p>' + (result.configured ? 'Manage the settings saved for your ESP32 reader.' : 'First-time setup is needed before the ESP32 can fetch settings.') + '</p></div><span class="status-pill"><span class="dot"></span> Check reader from Dashboard</span></div>' +
+        '<div class="callout"><strong>Cloudflare reader endpoint.</strong> These settings control what the ESP32 receives from <code>esp32_config.php</code>. Set the board’s config URL to this Cloudflare workers.dev site in Arduino IDE, then save the matching device key here before testing scans.</div></section>' +
+        (!result.configured ? '<div class="notice" style="margin:12px 0">No device settings are saved in Cloudflare yet. Enter the key already stored in your ESP32 sketch and its Wi-Fi details. If you leave the key blank, a new key will be generated and the sketch must be updated to match.</div>' : '') +
         '<form class="auth-form" data-form="device-save">' +
           '<section class="card"><div class="section-title"><div><h2>Device and network</h2><p>Website-side settings returned to the board.</p></div><label class="setting-row" style="border:0;padding:0"><span style="font-weight:700">Reader enabled</span><input class="switch" type="checkbox" name="enabled"' + (cfg.enabled === false ? '' : ' checked') + '></label></div>' +
             '<div class="form-grid">' +
@@ -850,11 +857,15 @@
     const values = Object.fromEntries(new FormData(form).entries());
     try {
       if (kind === 'login') {
-        const data = await api('/api/auth/login', { method: 'POST', body: { email: values.email, password: values.password } });
+        const { salt } = await api('/api/auth/salt', { method: 'POST', body: { email: values.email } });
+        const passwordHash = await bcryptHash(values.password, salt, true);
+        const data = await api('/api/auth/login', { method: 'POST', body: { email: values.email, password_hash: passwordHash } });
         state.user = data.user; state.csrf = data.csrfToken;
         await goto('/dashboard.php', true);
       } else if (kind === 'register') {
-        const data = await api('/api/auth/register', { method: 'POST', body: values });
+        const payload = { ...values, password_hash: await bcryptHash(values.password) };
+        delete payload.password;
+        const data = await api('/api/auth/register', { method: 'POST', body: payload });
         authMarkup('login', data.message || 'Account request submitted. Wait for Admin approval.');
         toast('Account request submitted.');
       } else if (kind === 'student-save') {
@@ -893,12 +904,15 @@
       } else if (kind === 'user-save') {
         const id = form.dataset.userId;
         const payload = { ...values };
-        if (!payload.password) delete payload.password;
+        if (payload.password) payload.password_hash = await bcryptHash(payload.password);
+        delete payload.password;
         await api(id ? '/api/users/' + id : '/api/users', { method: id ? 'PUT' : 'POST', body: payload });
         closeModal(); toast(id ? 'Account updated.' : 'Account created.');
         await loadUsers();
       } else if (kind === 'profile-save') {
         const payload = { ...values }; delete payload.photo;
+        if (payload.password) payload.password_hash = await bcryptHash(payload.password);
+        delete payload.password;
         await api('/api/settings/profile', { method: 'PUT', body: payload });
         const photo = form.querySelector('[name="photo"]')?.files?.[0];
         if (photo) {

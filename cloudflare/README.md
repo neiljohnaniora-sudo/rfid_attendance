@@ -1,88 +1,66 @@
-# Smart RFID Attendance · Cloudflare Free staging
+# Smart RFID Attendance on Cloudflare
 
-This folder contains a separate Cloudflare Workers + D1 version of the PHP site. Use a free `workers.dev` address and Cloudflare's free D1 database. Keep the existing InfinityFree site, database, and ESP32 connection active until the new copy is verified with the physical reader.
+This version runs entirely as a Cloudflare Worker with a D1 database and static assets. It does not depend on an external PHP or MySQL host. The Worker keeps the existing page and ESP32 endpoint paths so the converted app and reader can use the same routes.
 
-## Migrated features
+## Included features
 
-- Admin and Teacher sign-in, new teacher account requests, account approval, and teacher-to-grade assignments.
-- Student records, search, add/edit/delete, RFID tap-to-register, photos, guardian details, and CSV export.
-- Student attendance history, log filtering/deletion, analytics, grade summaries, absentee list, and CSV export.
-- Profile settings, attendance time rules, light/dark theme, chat, and PWA files.
-- ESP32 ping, RFID scan response text, device configuration, display messages, live scan display, and device-key rotation.
-- Optional Guardian email notifications through an HTTPS Google Apps Script URL.
+- Admin and Teacher sign-in, teacher account requests, approvals, and grade assignments.
+- Student records, guardian details, RFID tap-to-register, student attendance, exports, analytics, and history.
+- Device settings for the ESP32 reader and its display, attendance times, profile settings, theme, and chat.
+- D1-backed photo storage for new student and profile uploads.
+- The ESP32 endpoints `/rfid_endpoint.php` and `/esp32_config.php`.
 
-Attendance belongs to students. Teachers are account users assigned to a grade; those assignments show above the student list for each grade.
+Attendance is for students. Teacher accounts are assigned to grades and those assignments appear in records and reports.
 
-## Important migration notes
+## Cloudflare-only authentication
 
-- Cloudflare Workers do not run PHP. This is a JavaScript rewrite with PHP-compatible UI paths and the same ESP32 endpoint paths.
-- MySQL and D1 use different SQL engines. The local converter changes the provided MySQL export to SQLite/D1 SQL. D1 cannot load the `.sql` export directly.
-- Existing bcrypt password hashes are verified through a small signed PHP helper on the current InfinityFree host. The helper never reads student tables or returns stored hashes. This keeps existing logins working without running password hashing on Workers Free.
-- The ESP32 configuration file was not part of the public project files. Re-enter the saved reader/display settings in the Cloudflare Device Settings page; do not rotate the device key until the board can be updated too.
-- Keep the current InfinityFree PHP and MySQL site available. The new D1 database is a separate copy, and the old site is the rollback option.
-- Student/profile images are stored in separate `uploads/` files, not in the SQL dump. Set `LEGACY_ORIGIN` to the old HTTPS site if existing photos need to display; new uploads go to D1.
-- Cloudflare Free has daily request/query limits. Keep the 8-second live reader polling and 10-second ESP32 ping unless you have checked expected use against current free-plan quotas.
+The imported admin and teacher passwords use PHP bcrypt hashes. The browser uses the bundled `bcryptjs` library to derive the bcrypt value; the Worker checks it without calling a PHP host. Passwords are sent only to the Worker over HTTPS as bcrypt-derived values, not as plaintext. The D1 copy of each hash is protected with a Cloudflare Worker secret (`PASSWORD_PEPPER`). On an account's first successful sign-in, its imported hash is upgraded to that protected format.
 
-## Data conversion and local check
+The Worker also needs `SESSION_SECRET` for signed sessions. Keep both secrets in the ignored local `.dev.vars` file for local development, and set them as Worker secrets for deployment. Never commit `.dev.vars` or share its values.
 
-The exported SQL file and converted import include student information and password hashes. Keep them private and do not add either file to GitHub.
+## Current Cloudflare database
 
-From PowerShell in this folder:
+The `wrangler.jsonc` file is already configured for the Cloudflare account and D1 database. The initial schema and private MySQL export have been applied to that D1 database. The private converted import is kept in `private-import.sql`, which is ignored by Git.
+
+For a fresh setup, convert and verify the private export locally, then apply migrations and import it:
 
 ```powershell
+npm install
 node scripts/mysql_dump_to_d1.mjs "C:\path\to\school_attendance.sql" "private-import.sql"
 node --experimental-sqlite scripts/verify_private_import.mjs
+npx wrangler d1 migrations apply smart-rfid-attendance --remote
+npx wrangler d1 execute smart-rfid-attendance --remote --file=private-import.sql
 ```
 
-The converter prints table counts only. `private-import.sql` is ignored by Git. The verifier loads the migration and import into an in-memory SQLite database and prints counts only. It does not contact Cloudflare.
+`private-import.sql`, the source MySQL dump, Wi-Fi settings, device keys, and student photo files are private data; do not commit them.
 
-Before connecting a Cloudflare account, run the local Worker integration check with sample records:
+## Deploy
+
+From this folder, set the two Worker secrets (use strong, random values and keep them private):
 
 ```powershell
-node --experimental-sqlite scripts/smoke_worker_local.mjs
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put PASSWORD_PEPPER
 ```
 
-This uses an in-memory database and mocked external services. It does not upload records, contact Apps Script, or change the ESP32.
+Then deploy the Worker and its `public/` assets:
 
-## Cloudflare setup (free plan)
+```powershell
+npx wrangler deploy
+```
 
-1. Install Node.js, then run `npm install` in this folder.
-2. Create one free D1 database with `npx wrangler d1 create smart-rfid-attendance`. Copy its ID into `wrangler.jsonc` at `d1_databases[0].database_id`.
-3. Create the empty tables: `npx wrangler d1 migrations apply smart-rfid-attendance --remote`.
-4. Import the private converted records: `npx wrangler d1 execute smart-rfid-attendance --remote --file=private-import.sql`. This targets the D1 database named in `wrangler.jsonc`; check that database name/ID first.
-5. Set the Worker secrets in the same Cloudflare account:
+The result is available at the `workers.dev` URL Wrangler prints. Cloudflare Free has daily request and D1 limits; keep the reader polling intervals conservative.
 
-   ```powershell
-   npx wrangler secret put SESSION_SECRET
-   npx wrangler secret put LEGACY_AUTH_SECRET
-   ```
+## ESP32 setup
 
-   Use a different random value for each. Make `LEGACY_AUTH_SECRET` at least 32 characters and enter the same value in the InfinityFree PHP configuration. Do not send either value in chat or commit them.
+This app preserves the reader endpoints:
 
-6. In the existing InfinityFree website root, upload `legacy_auth_bridge.php` as `cloudflare_auth_bridge.php`. In its private `config.local.php`, add:
+- `GET /rfid_endpoint.php?ping=1` returns `PING_OK`.
+- `GET /rfid_endpoint.php?rfid=<uid>` returns the reader's attendance or registration response.
+- `GET /esp32_config.php?key=<device_key>` returns device and display settings without returning the key.
 
-   ```php
-   'legacy_auth_secret' => 'THE_SAME_PRIVATE_VALUE_AS_LEGACY_AUTH_SECRET',
-   ```
+After deployment, the board must use the Cloudflare `workers.dev` origin over HTTPS. If the installed firmware has a remote server-URL setting already configured, update it through Device Settings before the old server is shut down. Otherwise, update the URL in the ESP32 sketch and flash it from Arduino IDE. Keep the current reader key unchanged unless you are also updating the key in the firmware. Configure the Cloudflare Device Settings with the board's current key and display/timing values before testing scans.
 
-   Set `LEGACY_AUTH_URL` in the Worker's `wrangler.jsonc` vars to `https://YOUR_OLD_SITE/cloudflare_auth_bridge.php`. Set `LEGACY_ORIGIN` to the old site's HTTPS origin if old uploaded photos should continue to show. Those are public URLs; they are not passwords.
+## Photos
 
-7. Run `npm run dev` and check the pages and ESP32 endpoint contract locally. The sign-in bridge needs the public InfinityFree HTTPS helper URL.
-8. Deploy the Worker to the free `workers.dev` address with `npx wrangler deploy`. Do not add a paid custom domain or paid storage.
-9. Sign in to the Cloudflare copy, verify users/records/assigned teachers, save the display and time settings, and only then decide whether to move the ESP32. Keep the original site online while you try the new reader endpoint.
-
-## Firmware cutover
-
-The worker keeps these public paths and response formats:
-
-- `GET /rfid_endpoint.php?ping=1` returns plain text `PING_OK`.
-- `GET /rfid_endpoint.php?rfid=<uid>` returns the `SUCCESS:`, `WARNING:`, or `REGISTERED:` text used by the ESP32.
-- `GET /esp32_config.php?key=<device_key>` returns device and display settings without sending the key back.
-
-Before changing the reader, confirm that its firmware supports server-pulled settings (see `firmware/ESP32_CONFIG_GUIDE.md`). On the Cloudflare Device Settings page, enter the same device key shown by the current site and copy the existing Wi-Fi, display, and timing values. Set the Cloudflare `server_url` to the new `workers.dev` origin.
-
-Keep the InfinityFree site active while you test the web app and database. When ready to switch the reader, open Device Settings on the current site and change only its `server_url` to the new `workers.dev` origin, leaving its existing device key unchanged. Firmware with server-pull support should fetch that change from the old endpoint, then start pinging and sending scans to Cloudflare. Confirm that the Cloudflare dashboard sees the reader online and that one test student scan appears before turning off the old site. If the installed sketch does not support remote server settings, update the config URL/key in Arduino IDE and flash it while keeping the old site available for rollback.
-
-## Sensitive files
-
-Do not commit the MySQL dump, `private-import.sql`, `config.local.php`, `.dev.vars`, device config JSON, Wi-Fi credentials, device keys, or student uploads. The repository ignore rules cover these project paths.
+New uploads are stored in D1 and are served only to signed-in users with permission. Existing photo references are not part of the SQL export; copy their referenced image files into D1 before expecting those photos to appear in the Cloudflare site.

@@ -6,8 +6,8 @@ Change Wi-Fi, reader behavior, and front-display settings **from the website** �
 
 ```
 ┌────────────┐  GET esp32_config.php?key=...   ┌──────────────────────┐
-│   ESP32    │ ──────────────────────────────► │  capstoneniel (XAMPP)│
-│ (reader)   │ ◄────────────────────────────── │                      │
+│   ESP32    │ ──────────────────────────────► │ Cloudflare Worker    │
+│ (reader)   │ ◄────────────────────────────── │ + D1 database        │
 └────────────┘   JSON: wifi_ssid, server_url…  └──────────────────────┘
       │                                              ▲
       │  GET rfid_endpoint.php?rfid=… / ?ping=1      │
@@ -15,27 +15,25 @@ Change Wi-Fi, reader behavior, and front-display settings **from the website** �
 ```
 
 1. The ESP32 fetches `esp32_config.php?key=<device_key>` every `config_poll_sec` seconds.
-2. The server validates the key (timing-safe `hash_equals`), returns JSON **without** the key.
+2. The Worker checks the device key against its hash in D1 and returns JSON **without** the key.
 3. The device applies Wi-Fi/server changes immediately; scans keep going to `rfid_endpoint.php`.
 4. Admin edits the network, reader, and screen configuration in **Device Settings** (`device.php`, Admin only).
 
 Security layers:
 
-- `esp32_config.json` is **gitignored** (contains Wi-Fi password + device key).
-- `.htaccess` blocks direct downloads of `esp32_config.json`.
-- Only `esp32_config.php` serves it, and only with the correct `device_key`.
+- The device key is stored as a hash in D1; the Worker checks it before returning configuration.
+- Device settings are served over HTTPS and the response never includes the device key.
+- Keep Wi-Fi credentials and the device key private. Do not put them in Git or screenshots.
 
 ---
 
 ## One-time setup
 
-1. **Website:** log in as Admin → **Device Settings** → fill Wi-Fi + Server URL → **Save Configuration**.
-   This creates `esp32_config.json` and generates a random 32-char device key.
-2. **Copy the key** shown on the Device Settings page (Show → copy).
-3. **Arduino IDE (first flash only):** edit the two constants in the sketch below:
-   - `DEFAULT_CONFIG_URL` — full config URL including your key
-   - (optional) any RFID/Wi-Fi defaults you want baked in as fallback
-4. Flash once. From then on: change settings on the website, the device picks them up.
+1. **Website:** sign in to the Cloudflare site as Admin → **Device Settings**.
+   Set the current device key, Wi-Fi details, and reader/display settings, then save.
+2. **Arduino IDE:** set `DEFAULT_CONFIG_URL` in the sketch to the Cloudflare URL below and include the same device key used in Device Settings.
+   Keep the key private; do not send it in chat or commit it to GitHub.
+3. Flash the sketch once. After it connects, the ESP32 can fetch the Wi-Fi, reader, and display settings from the Cloudflare site.
 
 > **Key rotation:** if you rotate the device key on the website, the old key stops working
 > immediately — the firmware constant must be updated and re-flashed (that is the only
@@ -64,8 +62,12 @@ The message editor accepts `{name}`, `{action}`, `{time}`, `{status}`, `{device_
 
 ## Drop-in firmware code
 
-Requires: **Arduino ESP32 core**, libraries **HTTPClient**, **Preferences** (bundled) and
+Requires: **Arduino ESP32 core with built-in CA-bundle support**, libraries **HTTPClient**, **Preferences** (bundled) and
 **ArduinoJson** (Library Manager → "ArduinoJson" by Benoit Blanchon, v6 or v7).
+HTTPS certificate checks must stay enabled. The helper below uses the ESP32 core's built-in
+CA bundle; if the installed core does not provide `useBuiltinCACertBundle()`, upgrade the
+Arduino ESP32 core or use `NetworkClientSecure` with a trusted root CA as shown in the
+[official Espressif HTTPS example](https://github.com/espressif/arduino-esp32/blob/master/libraries/HTTPClient/examples/BasicHttpsClient/BasicHttpsClient.ino).
 
 ```cpp
 #include <WiFi.h>
@@ -77,7 +79,7 @@ Requires: **Arduino ESP32 core**, libraries **HTTPClient**, **Preferences** (bun
 // ONE-TIME CONSTANTS — edit before the FIRST flash only
 // ============================================================
 const char* DEFAULT_CONFIG_URL =
-    "http://192.168.1.10/capstoneniel/esp32_config.php?key=PUT_YOUR_DEVICE_KEY_HERE";
+    "https://smart-rfid-attendance.neiljohn-aniora.workers.dev/esp32_config.php?key=PUT_YOUR_DEVICE_KEY_HERE";
 
 // Fallback Wi-Fi used only until the first successful config fetch
 const char* FALLBACK_WIFI_SSID = "YourWifiName";
@@ -110,6 +112,7 @@ String httpGet(const String& url, int timeoutMs = 8000) {
   if (WiFi.status() != WL_CONNECTED) return "";
   HTTPClient http;
   http.setTimeout(timeoutMs);
+  http.useBuiltinCACertBundle();
   if (!http.begin(url)) return "";
   int code = http.GET();
   String body = (code > 0) ? http.getString() : "";
@@ -344,8 +347,7 @@ Error responses from `esp32_config.php`:
 |---|---|---|
 | 400 | `missing_key` | No `?key=` parameter |
 | 403 | `invalid_key` | Key mismatch (or still the placeholder) |
-| 503 | `config_unavailable` | `esp32_config.json` not created yet — save it in Device Settings |
-| 500 | `config_corrupt` | File exists but is not valid JSON |
+| 503 | `config_unavailable` | Device settings have not been saved yet — save them in Device Settings |
 
 ---
 
@@ -357,5 +359,6 @@ Error responses from `esp32_config.php`:
   Copy the current key from Device Settings and re-flash.
 - **Config edits have no effect** — device polls every `config_poll_sec` (default 300 s);
   power-cycle the ESP32 to force an immediate poll.
-- **`.htaccess` not enforced** — XAMPP Apache needs `AllowOverride All` for this folder;
-  otherwise the JSON file could be downloaded directly (PHP endpoint still requires the key).
+- **HTTPS connection fails** — confirm the board has internet access, correct date/time,
+  an up-to-date Arduino ESP32 core with a CA bundle, and certificate checks enabled. Do not
+  use `setInsecure()` for deployment.

@@ -152,43 +152,91 @@ async function storeLatestScan(db, scan) {
     .bind(JSON.stringify(scan), scan.action === 'REGISTER' ? scan.rfid : null, new Date().toISOString()).run();
 }
 
-async function callLegacyPasswordBridge(env, action, values) {
-  if (!env.LEGACY_AUTH_URL || !env.LEGACY_AUTH_SECRET || env.LEGACY_AUTH_SECRET.length < 32) {
-    throw new Error('Legacy password bridge is not configured yet.');
+function parseBcryptHash(value) {
+  const match = /^\$(2[aby])\$(\d{2})\$([./A-Za-z0-9]{53})$/.exec(String(value ?? ''));
+  if (!match) return null;
+  const cost = Number(match[2]);
+  if (!Number.isInteger(cost) || cost < 4 || cost > 14) return null;
+  return {
+    canonical: `$2b$${match[2]}$${match[3]}`,
+    salt: `$2b$${match[2]}$${match[3].slice(0, 22)}`,
+    cost,
+  };
+}
+
+function parseStoredPassword(value) {
+  const stored = String(value ?? '');
+  const protectedMatch = /^cfbcrypt\$(2b)\$(\d{2})\$([./A-Za-z0-9]{22})\$([0-9a-f]{64})$/.exec(stored);
+  if (protectedMatch) {
+    const cost = Number(protectedMatch[2]);
+    if (cost >= 4 && cost <= 14) {
+      return { kind: 'protected', salt: `$2b$${protectedMatch[2]}$${protectedMatch[3]}`, cost, verifier: protectedMatch[4] };
+    }
   }
-  const body = JSON.stringify({ action, ...values });
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = await hmacHex(env.LEGACY_AUTH_SECRET, `${timestamp}\n${body}`);
-  let response;
-  try {
-    response = await fetch(env.LEGACY_AUTH_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Auth-Timestamp': timestamp, 'X-Auth-Signature': signature },
-      body,
-    });
-  } catch {
-    throw new Error('Password service is unavailable. Keep using the current InfinityFree login while it is restored.');
+  const legacy = parseBcryptHash(stored);
+  return legacy ? { kind: 'legacy', ...legacy } : null;
+}
+
+async function storeClientBcryptHash(value, pepper) {
+  if (!pepper || pepper.length < 32) throw new Error('Cloudflare password protection is not configured.');
+  const parsed = parseBcryptHash(value);
+  if (!parsed) throw new Error('The password could not be saved. Refresh the page and try again.');
+  const checksum = parsed.canonical.split('$')[3];
+  const verifier = await hmacHex(pepper, parsed.canonical);
+  return `cfbcrypt$2b$${String(parsed.cost).padStart(2, '0')}$${checksum.slice(0, 22)}$${verifier}`;
+}
+
+async function loginRateLimit(db, request, email, pepper) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const ipBucket = await hmacHex(pepper, `login-ip:${ip}`);
+  const emailBucket = await hmacHex(pepper, `login-email:${email}`);
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = Math.floor(now / 600) * 600;
+  const buckets = [{ key: ipBucket, limit: 50 }, { key: emailBucket, limit: 20 }];
+  for (const bucket of buckets) {
+    await db.prepare(`INSERT INTO auth_rate_limits(bucket_hash, window_start, attempts) VALUES(?,?,1)
+      ON CONFLICT(bucket_hash) DO UPDATE SET
+        attempts=CASE WHEN auth_rate_limits.window_start=excluded.window_start THEN auth_rate_limits.attempts+1 ELSE 1 END,
+        window_start=excluded.window_start`).bind(bucket.key, windowStart).run();
+    const row = await db.prepare('SELECT attempts FROM auth_rate_limits WHERE bucket_hash=?').bind(bucket.key).first();
+    if (Number(row?.attempts ?? 0) > bucket.limit) return false;
   }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) return { ok: false };
-  return result;
+  if (Math.random() < 0.02) await db.prepare('DELETE FROM auth_rate_limits WHERE window_start<?').bind(windowStart - 3600).run();
+  return true;
+}
+
+async function handleLoginSalt(request, env) {
+  let input;
+  try { input = await requestJson(request, 2048); } catch { return error('Invalid sign-in request.', 400); }
+  const email = cleanString(input.email, 150).toLowerCase();
+  if (!isEmail(email)) return error('Enter a valid email address.', 400);
+  const user = await env.DB.prepare('SELECT password FROM admins WHERE email=? LIMIT 1').bind(email).first();
+  const stored = parseStoredPassword(user?.password);
+  return json({ salt: stored?.salt ?? '$2b$10$......................' });
 }
 
 async function handleLogin(request, env) {
-  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return error('The sign-in service is not configured yet.', 503, 'auth_unavailable');
+  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32 || !env.PASSWORD_PEPPER || env.PASSWORD_PEPPER.length < 32) return error('The sign-in service is not configured yet.', 503, 'auth_unavailable');
   let input;
   try { input = await requestJson(request, 4096); } catch { return error('Invalid login request.', 400); }
   const email = cleanString(input.email, 150).toLowerCase();
-  const password = String(input.password ?? '');
-  if (!isEmail(email) || !password || password.length > 1024) return error('Enter your email and password.', 400);
+  const submitted = parseBcryptHash(input.password_hash);
+  if (!isEmail(email) || !submitted) return error('Enter your email and password.', 400);
+  if (!await loginRateLimit(env.DB, request, email, env.PASSWORD_PEPPER)) return error('Too many sign-in attempts. Wait a few minutes and try again.', 429, 'rate_limited');
   const user = await env.DB.prepare(`SELECT id, full_name, email, password, role, status, assigned_grade
     FROM admins WHERE email=? LIMIT 1`).bind(email).first();
   if (!user) return error('Check your email and password, then try again.', 401, 'login_failed');
   if (user.status === 'Pending') return error('An Admin must approve your account before you can sign in.', 403, 'account_pending');
-  let verification;
-  try { verification = await callLegacyPasswordBridge(env, 'verify', { hash: user.password, password }); }
-  catch (e) { return error(e.message, 503, 'auth_unavailable'); }
-  if (!verification?.ok) return error('Check your email and password, then try again.', 401, 'login_failed');
+  const stored = parseStoredPassword(user.password);
+  if (!stored || stored.cost !== submitted.cost || stored.salt !== submitted.salt) return error('Check your email and password, then try again.', 401, 'login_failed');
+  const valid = stored.kind === 'legacy'
+    ? stringEqual(stored.canonical, submitted.canonical)
+    : stringEqual(stored.verifier, await hmacHex(env.PASSWORD_PEPPER, submitted.canonical));
+  if (!valid) return error('Check your email and password, then try again.', 401, 'login_failed');
+  if (stored.kind === 'legacy') {
+    const upgraded = await storeClientBcryptHash(submitted.canonical, env.PASSWORD_PEPPER);
+    await env.DB.prepare('UPDATE admins SET password=? WHERE id=? AND password=?').bind(upgraded, user.id, user.password).run();
+  }
   const csrfToken = randomToken(24);
   const token = await createSession(user, csrfToken, env.SESSION_SECRET ?? '');
   return json({ user: userFromSession({ id: user.id, name: user.full_name, email: user.email, role: user.role, grade: user.assigned_grade }), csrfToken }, 200,
@@ -200,19 +248,17 @@ async function handleRegister(request, env) {
   try { input = await requestJson(request, 8192); } catch { return error('Invalid registration request.', 400); }
   const fullName = cleanString(input.full_name, 100);
   const email = cleanString(input.email, 150).toLowerCase();
-  const password = String(input.password ?? '');
   const grade = cleanString(input.assigned_grade, 50);
-  if (!fullName || !isEmail(email) || password.length < 8 || password.length > 1024 || !VALID_GRADES.includes(grade)) {
+  if (!fullName || !isEmail(email) || !parseBcryptHash(input.password_hash) || !VALID_GRADES.includes(grade)) {
     return error('Enter a valid name, email, password (8+ characters), and grade.', 400);
   }
-  let hashed;
-  try { hashed = await callLegacyPasswordBridge(env, 'hash', { password }); }
+  let passwordHash;
+  try { passwordHash = await storeClientBcryptHash(input.password_hash, env.PASSWORD_PEPPER ?? ''); }
   catch (e) { return error(e.message, 503, 'auth_unavailable'); }
-  if (!hashed?.hash) return error('Could not create the account password.', 503);
   try {
     await env.DB.prepare(`INSERT INTO admins(full_name, username, email, phone, address, password, role, status, assigned_grade, institutional_email)
       VALUES(?, ?, ?, ?, ?, ?, 'Teacher', 'Pending', ?, ?)`)
-      .bind(fullName, cleanString(input.username, 100) || null, email, cleanString(input.phone, 20), cleanString(input.address, 1000), hashed.hash, grade, cleanString(input.institutional_email, 150) || null).run();
+      .bind(fullName, cleanString(input.username, 100) || null, email, cleanString(input.phone, 20), cleanString(input.address, 1000), passwordHash, grade, cleanString(input.institutional_email, 150) || null).run();
   } catch (e) {
     return error(/UNIQUE|constraint/i.test(String(e)) ? 'Email already exists.' : 'Registration could not be saved.', 409, 'registration_failed');
   }
@@ -221,6 +267,7 @@ async function handleRegister(request, env) {
 
 async function handleAuthRoute(request, env, session, url) {
   const path = url.pathname;
+  if (path === '/api/auth/salt' && request.method === 'POST') return handleLoginSalt(request, env);
   if (path === '/api/auth/login' && request.method === 'POST') return handleLogin(request, env);
   if (path === '/api/auth/register' && request.method === 'POST') return handleRegister(request, env);
   if (path === '/api/auth/me' && request.method === 'GET') {
@@ -494,12 +541,12 @@ async function handleUsersRoute(request, env, session, url) {
   if (request.method === 'POST' && !id) {
     let input; try { input = await requestJson(request); } catch { return error('Invalid account details.', 400); }
     const fullName = cleanString(input.full_name, 100), email = cleanString(input.email, 150).toLowerCase();
-    const password = String(input.password ?? ''), role = cleanString(input.role, 20), grade = cleanString(input.assigned_grade, 50);
-    if (!fullName || !isEmail(email) || password.length < 8 || !['Admin', 'Teacher'].includes(role) || (role === 'Teacher' && !VALID_GRADES.includes(grade))) return error('Enter valid account details and a password with at least 8 characters.', 400);
-    let hashed; try { hashed = await callLegacyPasswordBridge(env, 'hash', { password }); } catch (e) { return error(e.message, 503, 'auth_unavailable'); }
+    const role = cleanString(input.role, 20), grade = cleanString(input.assigned_grade, 50);
+    if (!fullName || !isEmail(email) || !parseBcryptHash(input.password_hash) || !['Admin', 'Teacher'].includes(role) || (role === 'Teacher' && !VALID_GRADES.includes(grade))) return error('Enter valid account details and a password with at least 8 characters.', 400);
+    let passwordHash; try { passwordHash = await storeClientBcryptHash(input.password_hash, env.PASSWORD_PEPPER ?? ''); } catch (e) { return error(e.message, 503, 'auth_unavailable'); }
     try {
       await env.DB.prepare(`INSERT INTO admins(full_name,username,email,phone,address,password,role,status,assigned_grade,institutional_email)
-        VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(fullName, cleanString(input.username, 100) || null, email, cleanString(input.phone, 20), cleanString(input.address, 1000), hashed.hash, role, cleanString(input.status, 20) || 'Active', role === 'Teacher' ? grade : null, cleanString(input.institutional_email, 150) || null).run();
+        VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(fullName, cleanString(input.username, 100) || null, email, cleanString(input.phone, 20), cleanString(input.address, 1000), passwordHash, role, cleanString(input.status, 20) || 'Active', role === 'Teacher' ? grade : null, cleanString(input.institutional_email, 150) || null).run();
       return json({ ok: true }, 201);
     } catch (e) { return error(/UNIQUE|constraint/i.test(String(e)) ? 'Email already exists.' : 'Account could not be created.', 409, 'user_save_failed'); }
   }
@@ -513,9 +560,9 @@ async function handleUsersRoute(request, env, session, url) {
     const status = cleanString(input.status, 20);
     if (!fullName || !isEmail(email) || !['Admin', 'Teacher'].includes(role) || !['Active', 'Approved', 'Pending'].includes(status) || (role === 'Teacher' && !VALID_GRADES.includes(grade))) return error('Enter valid account details.', 400);
     let passwordHash = null;
-    if (input.password) {
-      if (String(input.password).length < 8) return error('Password must be at least 8 characters.', 400);
-      try { const hashed = await callLegacyPasswordBridge(env, 'hash', { password: String(input.password) }); passwordHash = hashed.hash; }
+    if (input.password_hash) {
+      if (!parseBcryptHash(input.password_hash)) return error('Password must be at least 8 characters.', 400);
+      try { passwordHash = await storeClientBcryptHash(input.password_hash, env.PASSWORD_PEPPER ?? ''); }
       catch (e) { return error(e.message, 503, 'auth_unavailable'); }
     }
     try {
@@ -698,9 +745,9 @@ async function handleSettingsRoute(request, env, session, url) {
     const fullName = cleanString(input.full_name, 100), email = cleanString(input.email, 150).toLowerCase();
     if (!fullName || !isEmail(email)) return error('Enter a valid name and email.', 400);
     let passwordHash = null;
-    if (input.password) {
-      if (String(input.password).length < 8) return error('Password must be at least 8 characters.', 400);
-      try { const result = await callLegacyPasswordBridge(env, 'hash', { password: String(input.password) }); passwordHash = result.hash; }
+    if (input.password_hash) {
+      if (!parseBcryptHash(input.password_hash)) return error('Password must be at least 8 characters.', 400);
+      try { passwordHash = await storeClientBcryptHash(input.password_hash, env.PASSWORD_PEPPER ?? ''); }
       catch (e) { return error(e.message, 503, 'auth_unavailable'); }
     }
     try {
@@ -838,7 +885,7 @@ async function handlePhotoRoute(request, env, session, url) {
     if (request.method === 'GET') {
       const blob = await env.DB.prepare('SELECT content_type,data FROM media_blobs WHERE owner_kind=? AND owner_id=?').bind(kind, id).first();
       if (blob?.data) return new Response(blob.data, { headers: { 'Content-Type': blob.content_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
-      return proxyLegacyPhoto(env, student.photo);
+      return new Response('', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (request.method === 'POST') return savePhoto(request, env, kind, id);
     if (request.method === 'DELETE') {
@@ -853,7 +900,7 @@ async function handlePhotoRoute(request, env, session, url) {
     if (request.method === 'GET') {
       const blob = await env.DB.prepare('SELECT content_type,data FROM media_blobs WHERE owner_kind=? AND owner_id=?').bind(kind, id).first();
       if (blob?.data) return new Response(blob.data, { headers: { 'Content-Type': blob.content_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
-      return proxyLegacyPhoto(env, profile.profile_pic);
+      return new Response('', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (request.method === 'POST') return savePhoto(request, env, kind, id);
     if (request.method === 'DELETE') {
@@ -881,18 +928,6 @@ async function savePhoto(request, env, kind, id) {
   return json({ ok: true, photo_url: `/api/photos/${kind}/${id}` });
 }
 
-async function proxyLegacyPhoto(env, storedPath) {
-  const relative = String(storedPath ?? '').replace(/^\/+/, '');
-  if (!env.LEGACY_ORIGIN || !relative.startsWith('uploads/') || relative.includes('..')) return new Response('', { status: 404 });
-  let origin;
-  try { origin = new URL(env.LEGACY_ORIGIN); } catch { return new Response('', { status: 404 }); }
-  const target = new URL(relative.split('/').map(encodeURIComponent).join('/'), `${origin.origin}/`);
-  if (target.origin !== origin.origin) return new Response('', { status: 404 });
-  const response = await fetch(target, { headers: { Accept: 'image/*' } });
-  if (!response.ok || !String(response.headers.get('Content-Type') ?? '').startsWith('image/')) return new Response('', { status: 404 });
-  return new Response(response.body, { status: 200, headers: { 'Content-Type': response.headers.get('Content-Type') ?? 'application/octet-stream', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
-}
-
 async function handlePrivateApi(request, env, session, url) {
   if (url.pathname === '/api/dashboard' && request.method === 'GET') return handleDashboard(env, session);
   if (url.pathname === '/api/live-scan' && request.method === 'GET') return handleLiveScan(env, session);
@@ -914,7 +949,7 @@ export default {
     try {
       if (url.pathname === '/api/health') {
         const row = await env.DB.prepare('SELECT 1 AS ok').first();
-        return json({ ok: row?.ok === 1, app: 'Smart Attendance', mode: 'cloudflare-free-staging' });
+        return json({ ok: row?.ok === 1, app: 'Smart Attendance', mode: 'cloudflare-free' });
       }
       const devicePublic = await handleDevicePublicRoute(request, env, url, ctx);
       if (devicePublic) return devicePublic;
