@@ -328,10 +328,10 @@ tbody tr:hover { background: #fbfcff; }
 
 /* Restore the original Smart Attendance look while keeping the Cloudflare app routes. */
 :root {
-  --page: #f8fafc;
-  --surface: #ffffff;
-  --surface-soft: #f1f5f9;
-  --surface-raised: #ffffff;
+  --page: #e7edf6;
+  --surface: #f3f6fb;
+  --surface-soft: #eaf0f8;
+  --surface-raised: #f6f9fd;
   --text: #1e293b;
   --muted: #64748b;
   --muted-strong: #475569;

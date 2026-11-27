@@ -871,6 +871,30 @@ async function handleLiveScan(env, session) {
   return json(response);
 }
 
+function photoBytes(value) {
+  // D1 reads BLOB values back as a plain JavaScript array. Convert that array
+  // to a byte view before using it as a Fetch Response body.
+  if (Array.isArray(value)) return Uint8Array.from(value);
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  return new Uint8Array();
+}
+
+function photoResponse(blob) {
+  const bytes = photoBytes(blob?.data);
+  if (bytes.byteLength === 0) {
+    return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+  }
+  const contentType = ['image/jpeg', 'image/png', 'image/webp'].includes(blob.content_type)
+    ? blob.content_type
+    : 'application/octet-stream';
+  return new Response(bytes, { headers: {
+    'Content-Type': contentType,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
 async function handleChat(request, env) {
   let input; try { input = await requestJson(request, 2048); } catch { return error('Invalid message.', 400); }
   const message = cleanString(input.text, 500);
@@ -891,8 +915,7 @@ async function handlePhotoRoute(request, env, session, url) {
     if (!student) return error('Photo not found or access denied.', 404, 'not_found');
     if (request.method === 'GET') {
       const blob = await env.DB.prepare('SELECT content_type,data FROM media_blobs WHERE owner_kind=? AND owner_id=?').bind(kind, id).first();
-      if (blob?.data) return new Response(blob.data, { headers: { 'Content-Type': blob.content_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
-      return new Response('', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+      return photoResponse(blob);
     }
     if (request.method === 'POST') return savePhoto(request, env, kind, id);
     if (request.method === 'DELETE') {
@@ -906,8 +929,7 @@ async function handlePhotoRoute(request, env, session, url) {
     if (!profile) return error('Photo not found.', 404, 'not_found');
     if (request.method === 'GET') {
       const blob = await env.DB.prepare('SELECT content_type,data FROM media_blobs WHERE owner_kind=? AND owner_id=?').bind(kind, id).first();
-      if (blob?.data) return new Response(blob.data, { headers: { 'Content-Type': blob.content_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
-      return new Response('', { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+      return photoResponse(blob);
     }
     if (request.method === 'POST') return savePhoto(request, env, kind, id);
     if (request.method === 'DELETE') {
