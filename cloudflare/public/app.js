@@ -22,7 +22,7 @@
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const initial = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
-  const avatar = (name, src) => '<span class="avatar">' + (src ? '<img src="' + esc(src) + '" alt="">' : esc(initial(name))) + '</span>';
+  const avatar = (name, src) => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
   const graduationCapIcon = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 8.1 16 2l14 6.1L16 14.2 2 8.1Z"/><path d="M7 11.2v6.1c5.6 4.5 12.4 4.5 18 0v-6.1M29.5 9v8"/></svg>';
   const dateToday = () => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -127,35 +127,30 @@
 
   function authMarkup(mode = 'login', message = '') {
     const register = mode === 'register';
-    app.innerHTML = '<main class="auth-page ' + (register ? 'register' : 'login') + '">' +
-      '<section class="auth-aside">' +
-        '<div class="auth-brand">ATTENDANCE<small>RFID MANAGEMENT SYSTEM</small></div>' +
-        '<div class="auth-copy">' +
-          '<h1>' + (register ? 'Hello, Teacher!' : 'Welcome Back!') + '</h1>' +
-          '<p>' + (register ? 'Start your journey with our RFID Attendance System today.' : 'To stay connected, please login with your account.') + '</p>' +
-          '<button class="ghost" type="button" data-auth-mode="' + (register ? 'login' : 'register') + '">' + (register ? 'Sign In Here' : 'Create Account') + '</button>' +
-        '</div>' +
-        '<div class="auth-footer">SMART ATTENDANCE</div>' +
-      '</section>' +
-      '<section class="auth-card-wrap"><div class="auth-card">' +
-        '<h2>' + (register ? 'Create Account' : 'LOGIN') + '</h2>' +
-        '<p class="subtle">' + (register ? 'Your account request will be reviewed by an Admin.' : 'Use your registered school account.') + '</p>' +
-        (message ? '<div class="notice">' + esc(message) + '</div><div style="height:12px"></div>' : '') +
-        (register ? registerForm() : loginForm()) +
-        '<button class="mobile-switch" type="button" data-auth-mode="' + (register ? 'login' : 'register') + '">' + (register ? 'Already have an account? Sign in' : 'New teacher? Request an account') + '</button>' +
-      '</div></section>' +
-    '</main>';
+    const notice = message ? '<div class="notice auth-notice">' + esc(message) + '</div>' : '';
+    app.innerHTML = '<main class="auth-page"><div class="auth-container' + (register ? ' right-panel-active' : '') + '" id="container">' +
+      '<div class="form-container sign-up-container">' + registerForm(register ? notice : '') + '</div>' +
+      '<div class="form-container sign-in-container">' + loginForm(register ? '' : notice) + '</div>' +
+      '<div class="overlay-container"><div class="overlay">' +
+        '<div class="overlay-panel overlay-left"><h1>Welcome Back!</h1><p>To stay connected, please login with your account.</p><button class="ghost" type="button" data-auth-mode="login">Sign In Here</button></div>' +
+        '<div class="overlay-panel overlay-right"><h1>Hello, Teacher!</h1><p>Start your journey with our RFID Attendance System today.</p><button class="ghost" type="button" data-auth-mode="register">Create Account</button></div>' +
+      '</div></div>' +
+    '</div></main>';
   }
-  function loginForm() {
+  function loginForm(notice = '') {
     return '<form class="auth-form" data-form="login">' +
+      '<div class="logo-text">ATTENDANCE<span>RFID MANAGEMENT SYSTEM</span></div>' +
+      '<div class="form-header"><h2>LOGIN</h2></div>' + notice +
       '<div class="field"><label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="username" required></div>' +
       '<div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="show-password" type="button" data-show-password="login-password">Show</button></div></div>' +
       '<button class="btn btn-primary btn-block" type="submit">Sign In</button>' +
-      '<p class="muted" style="margin:0;font-size:11px">If your account is pending, ask the Admin to approve it.</p>' +
+      '<p class="muted auth-help">If your account is pending, ask the Admin to approve it.</p>' +
+      '<button class="mobile-switch" type="button" data-auth-mode="register">Don’t have an account? Register Here</button>' +
     '</form>';
   }
-  function registerForm() {
+  function registerForm(notice = '') {
     return '<form class="auth-form" data-form="register">' +
+      '<div class="form-header"><h2>Create Account</h2></div>' + notice +
       '<div class="form-grid">' +
         '<div class="field full"><label>Full name</label><input name="full_name" autocomplete="name" maxlength="100" required></div>' +
         '<div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" required></div>' +
@@ -167,6 +162,7 @@
         '<div class="field full"><label>Password <small>(at least 8 characters)</small></label><input name="password" type="password" autocomplete="new-password" minlength="8" required></div>' +
       '</div>' +
       '<button class="btn btn-primary btn-block" type="submit">Register Now</button>' +
+      '<button class="mobile-switch" type="button" data-auth-mode="login">Already have an account? Sign In</button>' +
     '</form>';
   }
   async function renderRoute() {
@@ -741,7 +737,12 @@
       return;
     }
     const tab = event.target.closest('[data-auth-mode]');
-    if (tab) { authMarkup(tab.dataset.authMode); return; }
+    if (tab) {
+      const container = document.getElementById('container');
+      if (container) container.classList.toggle('right-panel-active', tab.dataset.authMode === 'register');
+      else authMarkup(tab.dataset.authMode);
+      return;
+    }
     const show = event.target.closest('[data-show-password]');
     if (show) {
       const input = document.getElementById(show.dataset.showPassword);

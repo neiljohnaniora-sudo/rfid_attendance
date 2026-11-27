@@ -594,3 +594,152 @@ body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
   .grade-grid { grid-template-columns:1fr; }
   .side-brand { min-height:130px; }
 }
+
+/* Keep the original compact, sliding sign-in/sign-up experience. */
+html .auth-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: none;
+  min-height: 100vh;
+  place-items: center;
+  padding: 40px 20px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(-45deg,#020617,#0f172a,#1e3a8a,#020617);
+  background-size: 400% 400%;
+  animation: original-gradient 15s ease infinite;
+}
+html .auth-page::before,
+html .auth-page::after {
+  position: absolute;
+  z-index: -1;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  content: '';
+  filter: blur(115px);
+  opacity: .55;
+  pointer-events: none;
+  animation: original-orb 10s ease-in-out infinite alternate;
+}
+html .auth-page::before { top: -180px; left: -150px; }
+html .auth-page::after { right: -160px; bottom: -190px; background: #312e81; animation-delay: -5s; }
+.auth-container {
+  position: relative;
+  z-index: 1;
+  width: min(768px,100%);
+  min-height: 540px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 20px;
+  background: rgba(255,255,255,.08);
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.5);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+.auth-page .form-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  transition: transform .6s ease-in-out,opacity .6s ease-in-out;
+}
+.auth-page .sign-in-container { z-index: 2; }
+.auth-page .sign-up-container { z-index: 1; opacity: 0; pointer-events: none; }
+.auth-container.right-panel-active .sign-in-container { transform: translateX(100%); opacity: 0; pointer-events: none; }
+.auth-container.right-panel-active .sign-up-container { z-index: 5; transform: translateX(100%); opacity: 1; pointer-events: auto; animation: auth-show .6s; }
+@keyframes auth-show { 0%,49.99% { opacity: 0; z-index: 1; } 50%,100% { opacity: 1; z-index: 5; } }
+.auth-page .auth-form {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 20px 30px;
+  background: transparent;
+}
+.auth-page .logo-text { margin: 0 0 7px; color: #fff; font-size: 20px; font-weight: 800; line-height: 1.25; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.auth-page .logo-text span { display: block; margin-top: 7px; color: #e2e8f0; font-size: 10px; font-weight: 500; letter-spacing: 1px; text-shadow: none; }
+.auth-page .form-header { margin: 0 0 7px; text-align: center; }
+.auth-page .form-header h2 { margin: 0; color: #fff; font: 700 24px/1.2 'DM Sans',sans-serif; }
+.auth-page .field { gap: 3px; }
+.auth-page .field label { color: #e2e8f0; font-size: 11px; font-weight: 600; }
+.auth-page .field input,
+.auth-page .field select,
+.auth-page .field textarea {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px;
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  font-size: 12px;
+}
+.auth-page .field input::placeholder,
+.auth-page .field textarea::placeholder { color: #cbd5e1; }
+.auth-page .field input:focus,
+.auth-page .field select:focus,
+.auth-page .field textarea:focus { border-color: #60a5fa; background: rgba(255,255,255,.18); box-shadow: 0 0 0 3px rgba(96,165,250,.25); }
+.auth-page .field select option { background: #1e3a8a; color: #fff; }
+.auth-page .field small,
+.auth-page .muted { color: #cbd5e1; }
+.auth-page .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 10px; }
+.auth-page .password-wrap { min-width: 0; }
+.auth-page .password-wrap input { padding-right: 52px; }
+.auth-page .show-password { color: #dbeafe; }
+.auth-page .btn-primary { min-height: 40px; margin-top: 4px; border: 0; border-radius: 8px; background: #3b82f6; box-shadow: 0 4px 15px rgba(59,130,246,.35); transition: transform .2s,background .2s,box-shadow .2s; }
+.auth-page .btn-primary:hover { transform: translateY(-1px); background: #2563eb; box-shadow: 0 6px 20px rgba(59,130,246,.5); }
+.auth-page .auth-help { margin: 0; font-size: 11px; text-align: center; }
+.auth-page .auth-notice { max-height: 74px; padding: 8px 10px; overflow: auto; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.12); color: #fff; font-size: 11px; }
+.auth-page .overlay-container { position: absolute; z-index: 100; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; transition: transform .6s ease-in-out; }
+.auth-container.right-panel-active .overlay-container { transform: translateX(-100%); }
+.auth-page .overlay { position: relative; left: -100%; width: 200%; height: 100%; transform: translateX(0); background: rgba(15,23,42,.3); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .6s ease-in-out; }
+.auth-container.right-panel-active .overlay { transform: translateX(50%); }
+.auth-page .overlay-panel { position: absolute; top: 0; display: flex; width: 50%; height: 100%; flex-direction: column; align-items: center; justify-content: center; padding: 0 38px; text-align: center; transition: transform .6s ease-in-out; }
+.auth-page .overlay-panel h1 { margin: 0 0 15px; color: #fff; font: 800 28px/1.2 'DM Sans',sans-serif; }
+.auth-page .overlay-panel p { margin: 0 0 25px; color: #f8fafc; font-size: 14px; line-height: 1.6; }
+.auth-page .overlay-left { transform: translateX(-20%); }
+.auth-container.right-panel-active .overlay-left { transform: translateX(0); }
+.auth-page .overlay-right { right: 0; transform: translateX(0); }
+.auth-container.right-panel-active .overlay-right { transform: translateX(20%); }
+.auth-page .ghost { padding: 10px 30px; border: 2px solid #fff; border-radius: 8px; background: transparent; color: #fff; font-weight: 600; cursor: pointer; transition: background .25s,color .25s,transform .25s; }
+.auth-page .ghost:hover { transform: translateY(-1px); background: #fff; color: #1e3a8a; }
+.auth-page .mobile-switch { display: none; padding: 4px; border: 0; background: transparent; color: #bfdbfe; font-size: 12px; cursor: pointer; }
+.auth-page .mobile-switch:hover { color: #fff; text-decoration: underline; }
+@media (max-width:768px) {
+  html .auth-page { min-height: 100vh; padding: 18px 12px; overflow: auto; }
+  .auth-container { width: min(540px,100%); min-height: 680px; }
+  .auth-page .form-container { width: 100%; }
+  .auth-page .sign-in-container { z-index: 5; transition: opacity .3s; }
+  .auth-page .sign-up-container { z-index: 1; transition: opacity .3s; }
+  .auth-container.right-panel-active .sign-in-container { transform: none; opacity: 0; }
+  .auth-container.right-panel-active .sign-up-container { transform: none; opacity: 1; }
+  .auth-page .overlay-container { display: none; }
+  .auth-page .form-container .auth-form { padding: 26px clamp(22px,7vw,42px); }
+  .auth-page .sign-up-container .auth-form { justify-content: flex-start; padding-top: 30px; padding-bottom: 24px; overflow-y: auto; }
+  .auth-page .form-grid { grid-template-columns: 1fr; gap: 7px; }
+  .auth-page .field.full { grid-column: auto; }
+  .auth-page .mobile-switch { display: block; }
+}
+@media (max-width:420px) {
+  .auth-container { min-height: 650px; }
+  .auth-page .sign-up-container .auth-form { padding: 22px 18px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html .auth-page, html .auth-page::before, html .auth-page::after { animation: none; }
+  .auth-page .form-container, .auth-page .overlay-container, .auth-page .overlay, .auth-page .overlay-panel { transition-duration: .01ms; }
+}
+
+/* Prevent the help panel from covering the dashboard until its button is pressed. */
+.chat-panel[hidden] { display: none !important; }
+.grid-2 { align-items: start; }
+.grid-2 > .card { margin-top: 0; }
+.side-brand { text-decoration: none; }
+.mobile-brand { text-decoration: none; }
+.avatar { position: relative; }
+.avatar .avatar-initials { position: relative; z-index: 0; }
+.avatar img { position: absolute; z-index: 1; inset: 0; }
