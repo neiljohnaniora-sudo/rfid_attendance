@@ -4,16 +4,16 @@
   const app = document.getElementById('app');
   const grades = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6'];
   const routeTitles = {
-    '/dashboard.php': ['Dashboard', 'Today at a glance'],
+    '/dashboard.php': ['Attendance Overview', 'Today at a glance'],
     '/records.php': ['Student Records', 'Manage students and grade assignments'],
-    '/logs.php': ['History Logs', 'Review student arrivals and attendance history'],
+    '/logs.php': ['Attendance Logs', 'Monitoring daily student attendance'],
     '/analytics.php': ['Attendance Analytics', 'Track attendance patterns and absentees'],
     '/users.php': ['User Accounts', 'Manage admins, teachers, and grade assignments'],
     '/settings.php': ['Settings', 'Update your profile and attendance rules'],
     '/device.php': ['Device Settings', 'Configure the RFID reader and front display'],
   };
   const state = {
-    user: null, csrf: '', path: location.pathname, liveTimer: 0, refreshTimer: 0, tapTimer: 0,
+    user: null, csrf: '', path: location.pathname, liveTimer: 0, refreshTimer: 0, clockTimer: 0, tapTimer: 0,
     tapBaseline: 0, tapFound: false, chatOpen: false, students: [],
     theme: localStorage.getItem('smart-attendance-theme') || 'light',
     deviceConfig: null,
@@ -84,12 +84,29 @@
   const stopTimers = () => {
     if (state.liveTimer) clearInterval(state.liveTimer);
     if (state.refreshTimer) clearInterval(state.refreshTimer);
+    if (state.clockTimer) clearInterval(state.clockTimer);
     if (state.tapTimer) clearInterval(state.tapTimer);
     state.liveTimer = 0;
     state.refreshTimer = 0;
+    state.clockTimer = 0;
     state.tapTimer = 0;
     state.tapFound = false;
   };
+  function startLiveClock() {
+    const tick = () => {
+      const now = new Date();
+      const date = document.getElementById('live-date');
+      const time = document.getElementById('live-time');
+      if (date) date.textContent = new Intl.DateTimeFormat('en-US', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Manila',
+      }).format(now);
+      if (time) time.textContent = new Intl.DateTimeFormat('en-US', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Manila',
+      }).format(now);
+    };
+    tick();
+    state.clockTimer = setInterval(tick, 1000);
+  }
   const safeRoute = path => {
     const target = new URL(path, location.origin);
     if (!routeTitles[target.pathname]) return '/dashboard.php';
@@ -196,10 +213,13 @@
     }
     const title = routeTitles[page];
     app.innerHTML = shellMarkup(page, title[0], title[1]);
+    if (page === '/dashboard.php' || page === '/logs.php') startLiveClock();
     await loadPage(page);
   }
   function shellMarkup(page, title, description) {
     const admin = state.user.role === 'Admin';
+    const isDashboard = page === '/dashboard.php';
+    const hasClock = isDashboard || page === '/logs.php';
     const nav = [
       ['/dashboard.php', '▦', 'Dashboard'],
       ['/analytics.php', '▥', 'Attendance Analytics'],
@@ -224,9 +244,9 @@
         '</div>' +
       '</aside>' +
       '<main class="main-panel">' +
-        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">☰</button><a href="/dashboard.php" data-nav class="mobile-brand">SMART ATTENDANCE</a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">◐</button></div>' +
-        '<header class="page-top"><div class="page-title"><div class="eyebrow">' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</div><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></div>' +
-        '<div class="page-actions"><span class="status-pill online"><span class="dot"></span>' + new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date()) + '</span></div></header>' +
+        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">☰</button><a href="/dashboard.php" data-nav class="mobile-brand"><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART ATTENDANCE</span></a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">◐</button></div>' +
+        '<header class="page-top ' + (isDashboard ? 'dashboard-page-top' : '') + '"><div class="page-title"><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + (isDashboard ? '<span class="status-pill pending" id="esp-status-badge"><span class="dot"></span>Checking ESP32…</span>' : '') + '</div>' +
+        '<div class="page-actions">' + (hasClock ? '<div class="live-clock"><div class="live-date" id="live-date">Loading…</div><div class="live-time" id="live-time">00:00:00 AM</div></div>' : '<span class="status-pill online"><span class="dot"></span>' + new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date()) + '</span>') + '</div></header>' +
         '<section id="page-content"><div class="card empty"><span class="spinner"></span> Loading…</div></section>' +
       '</main>' +
       chatMarkup() +
@@ -262,16 +282,51 @@
     const node = document.getElementById('live-scanner');
     if (!node) return;
     const online = Boolean(scan?.is_online);
-    const seen = scan?.timestamp ? ' · ' + prettyTime(scan.time) : '';
-    const status = online ? '<span class="status-pill online"><span class="dot"></span> Reader online</span>' : '<span class="status-pill"><span class="dot"></span> Reader offline</span>';
-    const detail = scan?.timestamp
-      ? '<strong>' + esc(scan.name || (scan.action === 'REGISTER' ? 'Unregistered card' : 'Latest scan')) + '</strong><small>' + esc(scan.action || 'Scan') + ' · ' + esc(scan.grade || 'RFID reader') + seen + (scan.status ? ' · ' + esc(scan.status) : '') + '</small>'
-      : '<strong>Waiting for a card scan</strong><small>The latest RFID result will appear here.</small>';
-    node.innerHTML = '<div class="device-left"><span class="device-icon">⌁</span><div>' + detail + '</div></div>' + status;
+    const badge = document.getElementById('esp-status-badge');
+    if (badge) {
+      badge.className = 'status-pill ' + (online ? 'online' : '');
+      badge.innerHTML = '<span class="dot"></span>ESP32 ' + (online ? 'Wi-Fi Ready' : 'Offline');
+    }
+    const status = online ? '<span class="status-pill online"><span class="dot"></span>ESP32 online</span>' : '<span class="status-pill"><span class="dot"></span>ESP32 offline</span>';
+    let stateMarkup = '<div class="scanner-state waiting"><span class="scanner-state-icon">⌁</span><div><strong>Waiting for ESP32 scan…</strong><small>The latest RFID result will appear here.</small></div></div>';
+    if (!online) {
+      stateMarkup = '<div class="scanner-state offline"><span class="scanner-state-icon">!</span><div><strong>ESP32 is disconnected</strong><small>Please check the reader power and Wi-Fi connection.</small></div></div>';
+    } else if (scan?.timestamp) {
+      const action = String(scan.action || 'SCAN').toUpperCase();
+      const isError = action === 'ERROR' || action === 'REGISTER';
+      const title = action === 'TIME IN' ? 'Successfully logged in' : action === 'TIME OUT' ? 'Successfully logged out' : action === 'DONE' ? 'Already checked out today' : action === 'REGISTER' ? 'Unregistered RFID card' : action === 'ERROR' ? (scan.status === 'Too Early' ? 'Too early to time out' : 'RFID scan needs attention') : 'Latest RFID scan';
+      const detail = [scan.action || 'Scan', scan.grade, scan.time ? prettyTime(scan.time) : '', scan.status].filter(Boolean).join(' · ');
+      stateMarkup = '<div class="scanner-state ' + (isError ? 'error' : 'success') + '"><span class="scanner-state-icon">' + (isError ? '!' : '✓') + '</span><div><strong>' + esc(title) + '</strong><small>' + esc(scan.name || scan.rfid || 'Student') + (detail ? ' · ' + esc(detail) : '') + '</small></div></div>';
+    }
+    node.innerHTML = '<div class="device-left"><span class="device-icon">⌁</span><div><strong>Live Scanner</strong><small>Student RFID attendance · live reader status</small></div></div><div class="scanner-right">' + stateMarkup + status + '</div>';
   }
   function activityRows(rows) {
     if (!rows || !rows.length) return '<div class="empty">No attendance activity yet today. The first RFID scan will appear here.</div>';
-    return rows.map(row => '<div class="activity-row"><span class="activity-badge ' + (row.status === 'Late' ? 'late' : '') + '">' + (row.status === 'Late' ? '!' : '✓') + '</span><div><strong>' + esc(row.name || row.student_name) + '</strong><small>' + esc(row.grade || 'Grade not assigned') + (row.time_out ? ' · Time out ' + prettyTime(row.time_out) : '') + '</small></div><span class="activity-time">' + prettyTime(row.time_in) + (row.status === 'Late' ? ' · Late' : '') + '</span></div>').join('');
+    const events = [];
+    rows.forEach(row => {
+      const add = (action, time, status = row.status) => {
+        if (!time || time === '00:00:00') return;
+        const value = String(time);
+        const sortTime = new Date((row.date || dateToday()) + 'T' + value.slice(0, 8)).getTime() || 0;
+        events.push({ row, action, time: value, status, sortTime });
+      };
+      if (row.action) add(row.action, row.time || row.time_in || row.time_out, row.status);
+      else {
+        add('TIME OUT', row.time_out, 'Completed');
+        add('TIME IN', row.time_in, row.status);
+      }
+    });
+    events.sort((a, b) => b.sortTime - a.sortTime);
+    if (!events.length) return '<div class="empty">No attendance activity yet today. The first RFID scan will appear here.</div>';
+    return events.slice(0, 8).map(({ row, action, time, status }) => {
+      const isOut = action === 'TIME OUT';
+      const tone = isOut ? 'is-out' : status === 'Late' ? 'is-alert' : 'is-in';
+      const meta = [row.grade, row.section, status === 'Late' ? 'Late arrival' : ''].filter(Boolean).join(' · ');
+      return '<div class="activity-row"><span class="activity-icon ' + tone + '">' + (isOut ? '↗' : status === 'Late' ? '!' : '✓') + '</span><div><strong>' + esc(row.name || row.student_name || 'Student') + '</strong><small>' + esc(meta || (isOut ? 'Time-out recorded' : 'Student attendance')) + '</small></div><span class="activity-action ' + tone + '">' + esc(action) + '</span><time class="activity-time">' + prettyTime(time) + '</time></div>';
+    }).join('');
+  }
+  function snapshotStat(icon, label, value, detail, tone, href = '') {
+    return '<article class="snapshot-stat ' + tone + '"><span class="snapshot-icon">' + icon + '</span><div class="snapshot-copy"><span>' + label + '</span><strong>' + esc(value) + '</strong><small>' + (href ? '<a href="' + href + '" data-nav>' + detail + ' →</a>' : detail) + '</small></div></article>';
   }
   async function loadDashboard() {
     try {
@@ -281,23 +336,27 @@
       const counts = Object.fromEntries(grades.map(grade => [grade, 0]));
       (dash.by_grade || []).forEach(row => { counts[row.grade] = Number(row.enrolled || 0); });
       content().innerHTML =
+        '<nav class="dashboard-quick-actions" aria-label="Quick actions">' +
+          '<a href="/records.php" data-nav><span class="quick-action-icon">▣</span>Manage students</a>' +
+          '<a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav><span class="quick-action-icon">◷</span>Today’s logs</a>' +
+          '<a href="/analytics.php?period=today" data-nav><span class="quick-action-icon">▥</span>Today’s report</a>' +
+          (state.user.role === 'Admin' ? '<a href="/device.php" data-nav><span class="quick-action-icon">⌁</span>Device settings</a>' : '') +
+        '</nav>' +
         '<div class="device-banner" id="live-scanner"></div>' +
-        '<div style="height:16px"></div>' +
-        '<div class="stats-grid">' +
-          statCard('♙', 'Active students', summary.enrolled || 0) +
-          statCard('✓', 'Present today', summary.present || 0, 'success') +
-          statCard('◷', 'Late arrivals', summary.late || 0, 'warning') +
-          statCard('—', 'Absent today', summary.absent || 0, 'danger') +
-        '</div>' +
-        '<div class="grid grid-2" style="margin-top:16px">' +
-          '<section class="card"><div class="section-title"><div><h2>Today’s attendance</h2><p>' + prettyDate(dash.date) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : ' · All grades') + '</p></div><a class="btn btn-soft" href="/analytics.php?period=today" data-nav>View analytics →</a></div>' +
-            '<div class="summary-inline"><span>Attendance rate <strong>' + esc(summary.attendance_rate || 0) + '%</strong></span><span>On campus <strong>' + esc(summary.present || 0) + '</strong> of <strong>' + esc(summary.enrolled || 0) + '</strong></span></div>' +
-          '</section>' +
+        '<section class="card snapshot-panel"><div class="section-title"><div><h2>Today’s Attendance Snapshot</h2><p>Date: ' + prettyDate(dash.date) + ' · ' + esc(state.user.assigned_grade || 'All grades') + '</p></div><a class="btn btn-soft" href="/analytics.php?period=today" data-nav>Full Analytics &amp; Report →</a></div>' +
+          '<div class="snapshot-grid">' +
+            snapshotStat('♙', 'ENROLLED ACTIVE', summary.enrolled || 0, 'Eligible students', 'enrolled') +
+            snapshotStat('✓', 'PRESENT TODAY', summary.present || 0, (summary.attendance_rate || 0) + '% attended today', 'present') +
+            snapshotStat('◷', 'LATE ARRIVALS', summary.late || 0, 'Arrived after cutoff', 'late') +
+            snapshotStat('—', 'ABSENT TODAY', summary.absent || 0, 'View absent students', 'absent', '/analytics.php?period=today') +
+          '</div></section>' +
+        '<section class="card activity-panel"><div class="dashboard-section-heading"><div><h2>Recent attendance activity</h2><p>Today’s latest check-ins and check-outs. New RFID scans appear here live.</p></div><a href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav>View full history →</a></div><div class="activity-list" id="recent-activity">' + activityRows(dash.recent) + '</div></section>' +
+        '<div class="grid grid-2 dashboard-detail-grid">' +
+          '<section class="card attendance-rate-card"><div class="section-title"><div><h2>Attendance rate</h2><p>Students present today</p></div><span class="rate-number">' + esc(summary.attendance_rate || 0) + '%</span></div><div class="rate-track"><span style="width:' + Math.max(0, Math.min(100, Number(summary.attendance_rate || 0))) + '%"></span></div><div class="summary-inline"><span>On campus <strong>' + esc(summary.present || 0) + '</strong> of <strong>' + esc(summary.enrolled || 0) + '</strong></span><a href="/analytics.php?period=today" data-nav>View report →</a></div></section>' +
           '<section class="card"><div class="section-title"><div><h2>Students by grade</h2><p>Active student enrollment</p></div><a class="btn btn-secondary" href="/records.php" data-nav>Manage records</a></div><div class="grade-grid">' +
-            grades.filter(grade => state.user.role === 'Admin' || state.user.assigned_grade === grade).map(grade => '<div class="grade-card"><strong>' + grade + '</strong><div class="grade-count">' + (counts[grade] || 0) + '</div><small>active students</small></div>').join('') +
+            grades.filter(grade => state.user.role === 'Admin' || state.user.assigned_grade === grade).map((grade, index) => '<div class="grade-card grade-tone-' + (index % 6) + '"><span class="grade-card-icon">♙</span><div><strong>' + grade + '</strong><div class="grade-count">' + (counts[grade] || 0) + '</div><small>active students</small></div></div>').join('') +
           '</div></section>' +
         '</div>' +
-        '<section class="card" style="margin-top:16px"><div class="section-title"><div><h2>Recent attendance activity</h2><p>Latest student check-ins from the RFID reader</p></div><a class="btn btn-secondary" href="/logs.php?date=' + esc(dash.date || dateToday()) + '" data-nav>View full history →</a></div><div class="activity-list" id="recent-activity">' + activityRows(dash.recent) + '</div></section>' +
         (state.user.role === 'Teacher' && !grades.includes(state.user.assigned_grade) ? '<div class="notice" style="margin-top:16px">Your account does not have a grade assignment yet. Ask an Admin to assign your class before managing student attendance.</div>' : '') +
         '<div class="callout" style="margin-top:16px"><strong>Student attendance only.</strong> Teachers are assigned to grades and can see attendance for their students. RFID scans record student time-in and time-out.</div>';
       renderLive(live);
@@ -316,7 +375,7 @@
     } catch (error) { pageError(error); }
   }
 
-  const studentRow = student => '<tr>' +
+  const studentRow = student => '<tr data-record-search="' + esc([student.name || '', student.rfid || '', student.grade || '', student.lrn || '', student.section || ''].join(' ').toLowerCase()) + '">' +
     '<td><div class="student-cell">' + avatar(student.name, student.photo ? '/api/photos/student/' + encodeURIComponent(student.id) : '') + '<div><strong>' + esc(student.name) + '</strong><small>' + esc(student.section || 'No section') + '</small></div></div></td>' +
     '<td class="mono">' + esc(student.rfid) + '</td><td>' + esc(student.grade) + '</td><td>' + esc(student.lrn || '—') + '</td><td>' + statusBadge(student.status) + '</td>' +
     '<td><div class="table-actions"><button class="btn btn-soft" data-action="student-view" data-id="' + student.id + '">View</button><button class="btn btn-secondary" data-action="student-edit" data-id="' + student.id + '">Edit</button><button class="btn btn-danger" data-action="student-delete" data-id="' + student.id + '">Delete</button></div></td></tr>';
@@ -340,8 +399,8 @@
         const assignment = teachers.length
           ? teachers.map(name => '<span class="teacher-chip">' + esc(name) + '</span>').join('')
           : '<span class="muted">No teacher assigned</span>';
-        return '<section class="grade-section"><header class="grade-head"><div><h2>' + esc(grade) + '</h2><p>' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</p></div><div class="grade-teachers"><strong>Assigned teacher' + (teachers.length === 1 ? '' : 's') + ':</strong> ' + assignment + (admin ? ' <a href="/users.php" data-nav class="btn btn-soft">Manage</a>' : '') + '</div></header>' +
-          (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade</th><th>LRN</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows.map(studentRow).join('') + '</tbody></table></div>' : '<div class="empty">No students match this grade and filter.</div>') +
+        return '<section class="grade-section"><header class="grade-head"><div class="grade-head-title"><div><h2>' + esc(grade) + '</h2><p>' + rows.length + ' student' + (rows.length === 1 ? '' : 's') + '</p></div><input class="grade-search" data-grade-search aria-label="Search ' + esc(grade) + ' students" placeholder="Search name…"></div><div class="grade-teachers"><strong>Assigned teacher' + (teachers.length === 1 ? '' : 's') + ':</strong> ' + assignment + (admin ? ' <a href="/users.php" data-nav class="btn btn-soft">Manage</a>' : '') + '</div></header>' +
+          (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Student</th><th>RFID</th><th>Grade</th><th>LRN</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + rows.map(studentRow).join('') + '</tbody></table></div><div class="empty grade-search-empty" hidden>No students match this grade search.</div>' : '<div class="empty">No students match this grade and filter.</div>') +
         '</section>';
       }).join('');
       content().innerHTML =
@@ -351,7 +410,7 @@
           '<div class="field"><label for="student-status">Status</label><select class="filter-input" id="student-status" name="status"><option value="">All statuses</option><option value="Active"' + (filters.status === 'Active' ? ' selected' : '') + '>Active</option><option value="Inactive"' + (filters.status === 'Inactive' ? ' selected' : '') + '>Inactive</option></select></div>' +
           '<button class="btn btn-primary" type="submit">Search</button><button class="btn btn-secondary" type="button" data-action="student-add">＋ Add student</button><button class="btn btn-secondary" type="button" data-action="tap-open">⌁ Tap to register</button><button class="btn btn-secondary" type="button" data-action="students-csv">↓ Download CSV</button>' +
         '</form><div class="summary-inline"><span>Total matching students <strong>' + esc(result.total || 0) + '</strong></span><span>Each grade shows its assigned teacher.</span></div></section>' +
-        (sections || '<div class="card empty">' + (!admin && !grades.includes(state.user.assigned_grade) ? 'Your teacher account has no valid grade assignment yet. Ask an Admin to assign your grade.' : 'No grade records to show.') + '</div>') +
+        (sections ? '<div class="records-grid">' + sections + '</div>' : '<div class="card empty">' + (!admin && !grades.includes(state.user.assigned_grade) ? 'Your teacher account has no valid grade assignment yet. Ask an Admin to assign your grade.' : 'No grade records to show.') + '</div>') +
         (result.page_count > 1 ? '<div class="pagination"><span>Page ' + result.page + ' of ' + result.page_count + ' · ' + result.total + ' students</span><div class="table-actions"><button class="btn btn-secondary" data-action="students-page" data-page="' + (result.page - 1) + '"' + (result.page <= 1 ? ' disabled' : '') + '>Previous</button><button class="btn btn-secondary" data-action="students-page" data-page="' + (result.page + 1) + '"' + (result.page >= result.page_count ? ' disabled' : '') + '>Next</button></div></div>' : '') +
         '<div class="callout" style="margin-top:16px"><strong>Access follows grade assignments.</strong> Teachers can add, update, and view students only in their assigned grade. Admins manage the teacher-to-grade assignments from User Accounts.</div>';
     } catch (error) { pageError(error); }
@@ -457,7 +516,7 @@
       const logs = result.logs || [];
       const admin = state.user.role === 'Admin';
       const logRows = logs.length
-        ? logs.map(row => '<tr><td>' + prettyDate(row.date) + '</td><td><strong>' + esc(row.name) + '</strong></td><td>' + esc(row.grade || '—') + '</td><td class="mono">' + esc(row.rfid) + '</td><td>' + prettyTime(row.time_in) + '</td><td>' + prettyTime(row.time_out) + '</td><td><span class="badge ' + (row.status === 'Late' ? 'late' : '') + '">' + esc(row.status || 'On Time') + '</span></td><td><button class="btn btn-danger" data-action="log-delete" data-id="' + row.id + '">Delete</button></td></tr>').join('')
+        ? logs.map(row => '<tr><td data-label="Date">' + prettyDate(row.date) + '</td><td data-label="Student"><strong>' + esc(row.name) + '</strong></td><td data-label="Grade">' + esc(row.grade || '—') + '</td><td data-label="RFID" class="mono">' + esc(row.rfid) + '</td><td data-label="Time in">' + prettyTime(row.time_in) + '</td><td data-label="Time out">' + prettyTime(row.time_out) + '</td><td data-label="Status"><span class="badge ' + (row.status === 'Late' ? 'late' : '') + '">' + esc(row.status || 'On Time') + '</span></td><td data-label="Action"><button class="btn btn-danger" data-action="log-delete" data-id="' + row.id + '">Delete</button></td></tr>').join('')
         : '<tr><td colspan="8"><div class="empty">No attendance logs match these filters.</div></td></tr>';
       const logPages = result.page_count > 1
         ? '<div class="pagination"><span>Page ' + result.page + ' of ' + result.page_count + ' · ' + result.total + ' log entries</span><div class="table-actions"><button class="btn btn-secondary" data-action="logs-page" data-page="' + (result.page - 1) + '"' + (result.page <= 1 ? ' disabled' : '') + '>Previous</button><button class="btn btn-secondary" data-action="logs-page" data-page="' + (result.page + 1) + '"' + (result.page >= result.page_count ? ' disabled' : '') + '>Next</button></div></div>'
@@ -470,7 +529,7 @@
           (admin ? '<div class="field"><label>Grade</label><select class="filter-input" name="grade"><option value="">All grades</option>' + gradeOptions(filters.grade || '') + '</select></div>' : '') +
           '<button class="btn btn-primary" type="submit">Apply filters</button><button class="btn btn-secondary" type="button" data-action="logs-clear">Clear</button>' +
         '</form><div class="summary-inline"><span>Showing <strong>' + logs.length + '</strong> log entries</span><span>' + (result.total || 0) + ' matching records</span></div></section>' +
-        '<section class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Grade</th><th>RFID</th><th>Time in</th><th>Time out</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        '<section class="card"><div class="table-wrap logs-table-wrap"><table class="logs-table"><thead><tr><th>Date</th><th>Student</th><th>Grade</th><th>RFID</th><th>Time in</th><th>Time out</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
           logRows +
         '</tbody></table></div>' + logPages + '</section>';
       state.logFilters = filters;
@@ -830,6 +889,23 @@
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'absent-students.csv'; anchor.click(); URL.revokeObjectURL(url);
       return;
     }
+  });
+
+  document.addEventListener('input', event => {
+    const search = event.target.closest('[data-grade-search]');
+    if (!search) return;
+    const section = search.closest('.grade-section');
+    if (!section) return;
+    const query = search.value.trim().toLowerCase();
+    const rows = Array.from(section.querySelectorAll('[data-record-search]'));
+    let visible = 0;
+    rows.forEach(row => {
+      const matches = !query || row.dataset.recordSearch.includes(query);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    const empty = section.querySelector('.grade-search-empty');
+    if (empty) empty.hidden = visible > 0;
   });
 
   document.addEventListener('change', event => {
