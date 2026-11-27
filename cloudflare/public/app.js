@@ -56,7 +56,58 @@
 
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const initial = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
-  const avatar = (name, src) => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
+  const avatar = (name, src, alt = '') => '<span class="avatar"><span class="avatar-initials">' + esc(initial(name)) + '</span>' + (src ? '<img data-photo-src="' + esc(src) + '" alt="' + esc(alt) + '">' : '') + '</span>';
+  function updateStudentPhotoLabel(image, loaded) {
+    const label = image.closest('.student-detail-photo')?.querySelector('.student-photo-label');
+    if (!label) return;
+    label.className = 'student-photo-label ' + (loaded ? 'has-photo' : 'no-photo');
+    label.innerHTML = icon(loaded ? 'check' : 'warning', 12) + (loaded ? 'Photo available' : 'Photo unavailable');
+  }
+  async function hydratePhotoImages(root) {
+    const images = Array.from(root.querySelectorAll?.('img[data-photo-src]:not([data-photo-loading])') || []);
+    await Promise.all(images.map(async image => {
+      image.dataset.photoLoading = 'true';
+      try {
+        const response = await fetch(image.dataset.photoSrc, { credentials: 'same-origin', cache: 'no-store' });
+        if (!response.ok) throw new Error('Photo unavailable.');
+        const blob = await response.blob();
+        if (!blob.type.startsWith('image/')) throw new Error('Invalid photo response.');
+        const objectUrl = URL.createObjectURL(blob);
+        image.addEventListener('load', () => updateStudentPhotoLabel(image, true), { once: true });
+        image.addEventListener('error', () => {
+          URL.revokeObjectURL(objectUrl);
+          delete image.dataset.photoObjectUrl;
+          updateStudentPhotoLabel(image, false);
+          image.remove();
+        }, { once: true });
+        if (!image.isConnected) { URL.revokeObjectURL(objectUrl); return; }
+        image.dataset.photoObjectUrl = objectUrl;
+        image.src = objectUrl;
+      } catch {
+        if (image.isConnected) {
+          updateStudentPhotoLabel(image, false);
+          image.remove();
+        }
+      }
+    }));
+  }
+  function releasePhotoImages(root) {
+    const images = [];
+    if (root.matches?.('img[data-photo-object-url]')) images.push(root);
+    images.push(...(root.querySelectorAll?.('img[data-photo-object-url]') || []));
+    images.forEach(image => {
+      URL.revokeObjectURL(image.dataset.photoObjectUrl);
+      delete image.dataset.photoObjectUrl;
+    });
+  }
+  if (app && window.MutationObserver) {
+    new MutationObserver(records => records.forEach(record => {
+      record.removedNodes.forEach(node => { if (node.nodeType === 1) releasePhotoImages(node); });
+      record.addedNodes.forEach(node => {
+        if (node.nodeType === 1 && (node.matches?.('img[data-photo-src]') || node.querySelector?.('img[data-photo-src]'))) void hydratePhotoImages(node);
+      });
+    })).observe(app, { childList: true, subtree: true });
+  }
   const graduationCapIcon = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 8.1 16 2l14 6.1L16 14.2 2 8.1Z"/><path d="M7 11.2v6.1c5.6 4.5 12.4 4.5 18 0v-6.1M29.5 9v8"/></svg>';
   const dateToday = () => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -465,12 +516,31 @@
       (!readOnly ? '<div class="field full"><label>Student photo <small>Optional · JPG, PNG, WebP · up to 1 MB</small></label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>' : '') +
       '</div>';
   };
+  function studentDetailsMarkup(student) {
+    const photoUrl = student.photo ? '/api/photos/student/' + encodeURIComponent(student.id) : '';
+    const value = item => item == null || String(item).trim() === ''
+      ? '<span class="detail-not-provided">Not provided</span>'
+      : esc(item);
+    const field = (label, item, wide = false) => '<div class="student-detail-field' + (wide ? ' wide' : '') + '"><span>' + esc(label) + '</span><strong>' + value(item) + '</strong></div>';
+    const section = (title, glyph, fields) => '<section class="student-info-card"><header><span class="section-icon">' + icon(glyph, 17) + '</span><div><h3>' + title + '</h3><p>Student record information</p></div></header><div class="student-detail-data">' + fields + '</div></section>';
+    const status = String(student.status || 'Active');
+    return '<div class="student-detail-view">' +
+      '<section class="student-detail-hero"><div class="student-detail-identity">' +
+        '<div class="student-detail-photo">' + avatar(student.name, photoUrl, 'Student photo') + '<span class="student-photo-label ' + (photoUrl ? 'loading' : 'no-photo') + '">' + icon('student', 12) + (photoUrl ? 'Loading photo…' : 'No photo uploaded') + '</span></div>' +
+        '<div class="student-detail-name"><span class="student-profile-eyebrow">STUDENT PROFILE</span><h3>' + esc(student.name || 'Student') + '</h3><p>' + esc(student.grade || 'Grade not set') + (student.section ? ' · ' + esc(student.section) : '') + '</p><div class="student-detail-badges">' + statusBadge(status) + (student.lrn ? '<span class="student-lrn-chip">LRN · ' + esc(student.lrn) + '</span>' : '') + '</div></div>' +
+      '</div><div class="student-detail-rfid"><span>' + icon('scan', 15) + ' RFID CARD</span><strong>' + value(student.rfid) + '</strong></div></section>' +
+      '<div class="student-info-grid">' +
+        section('School information', 'records', field('Grade', student.grade) + field('Section', student.section) + field('LRN', student.lrn) + field('Status', status)) +
+        section('Personal information', 'student', field('Gender', student.gender) + field('Birth date', student.birthdate) + field('Address', student.address, true)) +
+        section('Guardian and contact', 'users', field('Guardian name', student.guardian_name) + field('Phone number', student.guardian_phone) + field('Email address', student.guardian_email, true)) +
+      '</div></div>';
+  }
   function showModal(title, body, options = {}) {
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
     backdrop.dataset.modal = 'active';
-    backdrop.innerHTML = '<section class="modal ' + (options.wide ? 'wide' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-      '<header class="modal-head"><h2>' + esc(title) + '</h2><button class="btn btn-icon" data-action="modal-close" aria-label="Close">×</button></header>' +
+    backdrop.innerHTML = '<section class="modal ' + (options.wide ? 'wide' : '') + (options.studentDetails ? ' student-details-modal' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+      '<header class="modal-head"><h2>' + (options.studentDetails ? '<span class="modal-title-icon">' + icon('student', 17) + '</span>' : '') + esc(title) + '</h2><button class="btn btn-icon" data-action="modal-close" aria-label="Close">' + icon('close', 17) + '</button></header>' +
       '<div class="modal-body">' + body + '</div>' +
       (options.footer ? '<footer class="modal-foot">' + options.footer + '</footer>' : '') +
     '</section>';
@@ -479,7 +549,7 @@
     return backdrop;
   }
   function closeModal() {
-    document.querySelectorAll('[data-modal="active"]').forEach(modal => modal.remove());
+    document.querySelectorAll('[data-modal="active"]').forEach(modal => { releasePhotoImages(modal); modal.remove(); });
     if (state.tapTimer) clearInterval(state.tapTimer);
     state.tapTimer = 0;
     state.tapFound = false;
@@ -492,11 +562,13 @@
     }
     const title = readOnly ? 'Student details' : id ? 'Edit student record' : tap ? 'Register scanned RFID card' : 'Add a student';
     const body = (tap ? '<div class="notice success" id="tap-found-note">Unregistered RFID card detected. Finish the student details to add it.</div><div style="height:12px"></div>' : '') +
-      '<form class="auth-form" data-form="student-save" data-student-id="' + esc(id || '') + '">' +
-        studentFormMarkup({ ...student, rfid: scannedRfid || student.rfid }, readOnly, tap) +
-        (!readOnly ? '<div class="notice">Attendance is recorded for students. A teacher account is assigned to a grade and does not receive student attendance scans.</div><button class="btn btn-primary" type="submit">' + (id ? 'Save student changes' : 'Add student record') + '</button>' : '') +
-      '</form>';
-    showModal(title, body, { wide: true });
+      (readOnly ? studentDetailsMarkup(student) : '<form class="auth-form" data-form="student-save" data-student-id="' + esc(id || '') + '">' +
+        studentFormMarkup({ ...student, rfid: scannedRfid || student.rfid }, false, tap) +
+        '<div class="notice">Attendance is recorded for students. A teacher account is assigned to a grade and does not receive student attendance scans.</div><button class="btn btn-primary" type="submit">' + (id ? 'Save student changes' : 'Add student record') + '</button>' +
+      '</form>');
+    const footer = readOnly ? '<button class="btn btn-secondary" data-action="modal-close">Close</button><button class="btn btn-primary" data-action="student-edit-details" data-id="' + esc(id || student.id || '') + '">' + icon('edit', 15) + ' Edit student</button>' : '';
+    const modal = showModal(title, body, { wide: true, studentDetails: readOnly, footer });
+    if (readOnly && student.photo) await hydratePhotoImages(modal);
   }
   async function openTapRegistration() {
     try {
@@ -852,6 +924,7 @@
     if (action === 'reload-page') return loadPage(state.path);
     if (action === 'student-add') return openStudentModal();
     if (action === 'students-page') return loadRecords({ ...(state.recordFilters || {}), page: button.dataset.page });
+    if (action === 'student-edit-details') { const id = button.dataset.id; closeModal(); return openStudentModal(id); }
     if (action === 'student-edit') return openStudentModal(button.dataset.id);
     if (action === 'student-view') return openStudentModal(button.dataset.id, true);
     if (action === 'tap-open') return openTapRegistration();
