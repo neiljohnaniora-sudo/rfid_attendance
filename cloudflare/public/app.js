@@ -312,9 +312,14 @@
       '<div class="nav-group"><span class="nav-label">Manage</span>' + (admin ? navLink(['/users.php', 'users', 'User accounts']) : '') + navLink(['/settings.php', 'settings', 'Settings']) + (admin ? navLink(['/device.php', 'device', 'Device settings']) : '') + '</div>';
     return '<div class="app-shell">' +
       '<div class="sidebar-scrim" data-action="close-menu"></div>' +
+      '<header class="app-header">' +
+        '<a class="app-header-brand" href="/dashboard.php" data-nav><span class="app-header-brand-icon" aria-hidden="true">' + graduationCapIcon + '</span><span class="app-header-brand-copy"><strong>SMART ATTENDANCE</strong><small>RFID · STUDENT SAFETY</small></span></a>' +
+        '<div class="app-header-main"><div class="app-header-context"><span>Workspace</span><span class="app-header-divider">/</span><strong>' + esc(title) + '</strong></div>' +
+          '<div class="app-header-actions"><button class="btn btn-icon app-header-menu" type="button" data-action="open-menu" aria-label="Open navigation">' + icon('menu', 18) + '</button><button class="btn btn-icon app-header-theme" type="button" data-action="theme" aria-label="Toggle color theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 17) + '</button>' +
+            '<a class="app-header-user" href="/settings.php" data-nav aria-label="Open profile and settings">' + avatar(state.user.full_name, state.user.has_profile_pic ? '/api/photos/admin/' + encodeURIComponent(state.user.id) : '') + '<span class="app-header-user-copy"><strong>' + esc(state.user.full_name) + '</strong><small>' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</small></span><span class="app-header-user-settings">' + icon('settings', 15) + '</span></a>' +
+          '</div></div>' +
+      '</header>' +
       '<aside class="sidebar" id="sidebar">' +
-        '<a class="side-brand" href="/dashboard.php" data-nav><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART<br>ATTENDANCE</span></a>' +
-        '<div class="side-profile">' + avatar(state.user.full_name, state.user.has_profile_pic ? '/api/photos/admin/' + encodeURIComponent(state.user.id) : '') + '<div><strong>' + esc(state.user.full_name) + '</strong><small>' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</small></div></div>' +
         '<nav class="side-nav" aria-label="Main navigation">' + navHtml + '</nav>' +
         '<div class="side-bottom">' +
           '<button class="btn theme-toggle" type="button" data-action="theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 17) + '<span>' + (state.theme === 'dark' ? 'LIGHT MODE' : 'DARK MODE') + '</span></button>' +
@@ -322,7 +327,6 @@
         '</div>' +
       '</aside>' +
       '<main class="main-panel">' +
-        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">' + icon('menu', 19) + '</button><a href="/dashboard.php" data-nav class="mobile-brand"><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART ATTENDANCE</span></a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 17) + '</button></div>' +
         '<header class="page-top ' + (isDashboard ? 'dashboard-page-top' : '') + '"><div class="page-title"><h1><span class="page-title-icon">' + icon(pageIcons[page] || 'dashboard', 21) + '</span>' + esc(title) + '</h1><p>' + esc(description) + '</p>' + (isDashboard ? '<span class="status-pill pending" id="esp-status-badge"><span class="dot"></span>Checking ESP32…</span>' : '') + '</div>' +
         '<div class="page-actions">' + (hasClock ? '<div class="live-clock"><div class="live-date" id="live-date">Loading…</div><div class="live-time" id="live-time">00:00:00 AM</div></div>' : '<span class="status-pill online"><span class="dot"></span>' + new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date()) + '</span>') + '</div></header>' +
         '<section id="page-content"><div class="card empty"><span class="spinner"></span> Loading…</div></section>' +
