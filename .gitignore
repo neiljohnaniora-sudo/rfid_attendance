@@ -30,6 +30,7 @@ esp32_config.json
 # Cloudflare migration data (contains student details and password hashes)
 /cloudflare/private-import.sql
 /cloudflare/.dev.vars
+/cloudflare/.wrangler/
 
 # User uploads may contain student/profile photos; transfer privately if needed
 /uploads/*
