@@ -271,7 +271,9 @@ async function handleAuthRoute(request, env, session, url) {
   if (path === '/api/auth/login' && request.method === 'POST') return handleLogin(request, env);
   if (path === '/api/auth/register' && request.method === 'POST') return handleRegister(request, env);
   if (path === '/api/auth/me' && request.method === 'GET') {
-    return session ? json({ user: userFromSession(session), csrfToken: session.csrf }) : error('Sign in to continue.', 401, 'authentication_required');
+    if (!session) return error('Sign in to continue.', 401, 'authentication_required');
+    const profile = await env.DB.prepare('SELECT profile_pic FROM admins WHERE id=?').bind(session.id).first();
+    return json({ user: { ...userFromSession(session), has_profile_pic: Boolean(profile?.profile_pic) }, csrfToken: session.csrf });
   }
   if (path === '/api/auth/logout' && request.method === 'POST') {
     if (session && !requireCsrf(request, session)) return error('Refresh the page and try again.', 403, 'csrf_failed');

@@ -6,11 +6,11 @@
   const routeTitles = {
     '/dashboard.php': ['Dashboard', 'Today at a glance'],
     '/records.php': ['Student Records', 'Manage students and grade assignments'],
-    '/logs.php': ['Attendance Logs', 'Review student arrivals and attendance history'],
+    '/logs.php': ['History Logs', 'Review student arrivals and attendance history'],
     '/analytics.php': ['Attendance Analytics', 'Track attendance patterns and absentees'],
     '/users.php': ['User Accounts', 'Manage admins, teachers, and grade assignments'],
     '/settings.php': ['Settings', 'Update your profile and attendance rules'],
-    '/device.php': ['ESP32 Device Settings', 'Configure the RFID reader and front display'],
+    '/device.php': ['Device Settings', 'Configure the RFID reader and front display'],
   };
   const state = {
     user: null, csrf: '', path: location.pathname, liveTimer: 0, refreshTimer: 0, tapTimer: 0,
@@ -23,6 +23,7 @@
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const initial = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
   const avatar = (name, src) => '<span class="avatar">' + (src ? '<img src="' + esc(src) + '" alt="">' : esc(initial(name))) + '</span>';
+  const graduationCapIcon = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 8.1 16 2l14 6.1L16 14.2 2 8.1Z"/><path d="M7 11.2v6.1c5.6 4.5 12.4 4.5 18 0v-6.1M29.5 9v8"/></svg>';
   const dateToday = () => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
     const value = key => parts.find(part => part.type === key)?.value || '';
@@ -126,27 +127,22 @@
 
   function authMarkup(mode = 'login', message = '') {
     const register = mode === 'register';
-    app.innerHTML = '<main class="auth-page">' +
+    app.innerHTML = '<main class="auth-page ' + (register ? 'register' : 'login') + '">' +
       '<section class="auth-aside">' +
-        '<div class="auth-brand"><span class="brand-mark">SA</span><span>Smart Attendance<small>RFID · Student Safety</small></span></div>' +
+        '<div class="auth-brand">ATTENDANCE<small>RFID MANAGEMENT SYSTEM</small></div>' +
         '<div class="auth-copy">' +
-          '<span class="eyebrow"><span>●</span> Student attendance, made clearer</span>' +
-          '<h1>Every school day, in one simple view.</h1>' +
-          '<p>Manage student records, see attendance updates from the RFID reader, and keep each teacher connected to the right grade.</p>' +
-          '<div class="auth-points">' +
-            '<div class="auth-point"><strong>Live RFID scans</strong><span>See reader status and recent activity</span></div>' +
-            '<div class="auth-point"><strong>Grade assignments</strong><span>Keep teacher access organized</span></div>' +
-            '<div class="auth-point"><strong>Student-first records</strong><span>Attendance and guardian details together</span></div>' +
-          '</div>' +
+          '<h1>' + (register ? 'Hello, Teacher!' : 'Welcome Back!') + '</h1>' +
+          '<p>' + (register ? 'Start your journey with our RFID Attendance System today.' : 'To stay connected, please login with your account.') + '</p>' +
+          '<button class="ghost" type="button" data-auth-mode="' + (register ? 'login' : 'register') + '">' + (register ? 'Sign In Here' : 'Create Account') + '</button>' +
         '</div>' +
-        '<div class="auth-footer">Smart RFID Attendance · School administration portal</div>' +
+        '<div class="auth-footer">SMART ATTENDANCE</div>' +
       '</section>' +
       '<section class="auth-card-wrap"><div class="auth-card">' +
-        '<div class="auth-tabs"><button type="button" data-auth-mode="login" class="' + (!register ? 'active' : '') + '">Sign in</button><button type="button" data-auth-mode="register" class="' + (register ? 'active' : '') + '">Teacher request</button></div>' +
-        '<h2>' + (register ? 'Request a teacher account' : 'Welcome back') + '</h2>' +
-        '<p class="subtle">' + (register ? 'An Admin will review your request before you can sign in.' : 'Sign in to open your attendance workspace.') + '</p>' +
+        '<h2>' + (register ? 'Create Account' : 'LOGIN') + '</h2>' +
+        '<p class="subtle">' + (register ? 'Your account request will be reviewed by an Admin.' : 'Use your registered school account.') + '</p>' +
         (message ? '<div class="notice">' + esc(message) + '</div><div style="height:12px"></div>' : '') +
         (register ? registerForm() : loginForm()) +
+        '<button class="mobile-switch" type="button" data-auth-mode="' + (register ? 'login' : 'register') + '">' + (register ? 'Already have an account? Sign in' : 'New teacher? Request an account') + '</button>' +
       '</div></section>' +
     '</main>';
   }
@@ -154,7 +150,7 @@
     return '<form class="auth-form" data-form="login">' +
       '<div class="field"><label for="login-email">Email address</label><input id="login-email" name="email" type="email" autocomplete="username" required></div>' +
       '<div class="field"><label for="login-password">Password</label><div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button class="show-password" type="button" data-show-password="login-password">Show</button></div></div>' +
-      '<button class="btn btn-primary btn-block" type="submit">Sign in <span aria-hidden="true">→</span></button>' +
+      '<button class="btn btn-primary btn-block" type="submit">Sign In</button>' +
       '<p class="muted" style="margin:0;font-size:11px">If your account is pending, ask the Admin to approve it.</p>' +
     '</form>';
   }
@@ -170,7 +166,7 @@
         '<div class="field full"><label>Address</label><input name="address" autocomplete="street-address"></div>' +
         '<div class="field full"><label>Password <small>(at least 8 characters)</small></label><input name="password" type="password" autocomplete="new-password" minlength="8" required></div>' +
       '</div>' +
-      '<button class="btn btn-primary btn-block" type="submit">Send account request <span aria-hidden="true">→</span></button>' +
+      '<button class="btn btn-primary btn-block" type="submit">Register Now</button>' +
     '</form>';
   }
   async function renderRoute() {
@@ -209,26 +205,30 @@
   function shellMarkup(page, title, description) {
     const admin = state.user.role === 'Admin';
     const nav = [
-      ['Overview', [['/dashboard.php', '⌂', 'Dashboard'], ['/analytics.php', '▥', 'Attendance Analytics']]],
-      ['Manage', [['/records.php', '▣', 'Student Records'], ['/logs.php', '◷', 'History Logs']]],
-      ['Administration', admin ? [['/users.php', '♙', 'User Accounts'], ['/settings.php', '⚙', 'Settings'], ['/device.php', '⌁', 'ESP32 Device']] : [['/settings.php', '⚙', 'Settings']]],
+      ['/dashboard.php', '▦', 'Dashboard'],
+      ['/analytics.php', '▥', 'Attendance Analytics'],
+      ...(admin ? [['/users.php', '♙', 'User Accounts']] : []),
+      ['/records.php', '▣', 'Records'],
+      ['/logs.php', '◷', 'History Logs'],
+      ['/settings.php', '⚙', 'Settings'],
+      ...(admin ? [['/device.php', '⌁', 'Device Settings']] : []),
     ];
-    const navHtml = nav.map(group => '<div class="nav-label">' + group[0] + '</div>' + group[1].map(item =>
+    const navHtml = nav.map(item =>
       '<a class="nav-link ' + (page === item[0] ? 'active' : '') + '" href="' + item[0] + '" data-nav><span class="nav-ico">' + item[1] + '</span><span>' + item[2] + '</span></a>'
-    ).join('')).join('');
+    ).join('');
     return '<div class="app-shell">' +
       '<div class="sidebar-scrim" data-action="close-menu"></div>' +
       '<aside class="sidebar" id="sidebar">' +
-        '<a class="side-brand" href="/dashboard.php" data-nav><span class="brand-mark">SA</span><span>Smart Attendance<small>RFID school portal</small></span></a>' +
-        '<div class="side-profile">' + avatar(state.user.full_name) + '<div><strong>' + esc(state.user.full_name) + '</strong><small>' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</small></div></div>' +
+        '<a class="side-brand" href="/dashboard.php" data-nav><span class="side-cap" aria-hidden="true">' + graduationCapIcon + '</span><span>SMART<br>ATTENDANCE</span></a>' +
+        '<div class="side-profile">' + avatar(state.user.full_name, state.user.has_profile_pic ? '/api/photos/admin/' + encodeURIComponent(state.user.id) : '') + '<div><strong>' + esc(state.user.full_name) + '</strong><small>' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</small></div></div>' +
         '<nav class="side-nav" aria-label="Main navigation">' + navHtml + '</nav>' +
         '<div class="side-bottom">' +
-          '<button class="btn btn-secondary" type="button" data-action="theme"><span>◐</span> ' + (state.theme === 'dark' ? 'Switch to light' : 'Switch to dark') + '</button>' +
-          '<button class="btn logout" type="button" data-action="logout"><span>↪</span> Sign out</button>' +
+          '<button class="btn theme-toggle" type="button" data-action="theme">' + (state.theme === 'dark' ? 'LIGHT' : 'DARK') + '</button>' +
+          '<button class="btn logout" type="button" data-action="logout">LOG OUT</button>' +
         '</div>' +
       '</aside>' +
       '<main class="main-panel">' +
-        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">☰</button><a href="/dashboard.php" data-nav class="mobile-brand"><span class="brand-mark">SA</span> Smart Attendance</a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">◐</button></div>' +
+        '<div class="mobile-topbar"><button class="btn btn-icon" type="button" data-action="open-menu" aria-label="Open menu">☰</button><a href="/dashboard.php" data-nav class="mobile-brand">SMART ATTENDANCE</a><button class="btn btn-icon" type="button" data-action="theme" aria-label="Toggle color theme">◐</button></div>' +
         '<header class="page-top"><div class="page-title"><div class="eyebrow">' + esc(state.user.role) + (state.user.assigned_grade ? ' · ' + esc(state.user.assigned_grade) : '') + '</div><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></div>' +
         '<div class="page-actions"><span class="status-pill online"><span class="dot"></span>' + new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date()) + '</span></div></header>' +
         '<section id="page-content"><div class="card empty"><span class="spinner"></span> Loading…</div></section>' +
@@ -719,7 +719,7 @@
     document.documentElement.dataset.theme = state.theme;
     const btns = document.querySelectorAll('[data-action="theme"]');
     btns.forEach(btn => {
-      if (btn.closest('.side-bottom')) btn.innerHTML = '<span>◐</span> ' + (state.theme === 'dark' ? 'Switch to light' : 'Switch to dark');
+      if (btn.closest('.side-bottom')) btn.textContent = state.theme === 'dark' ? 'LIGHT' : 'DARK';
       else if (btn.getAttribute('aria-label')) btn.textContent = '◐';
       else btn.textContent = state.theme === 'dark' ? 'Use light mode' : 'Use dark mode';
     });
