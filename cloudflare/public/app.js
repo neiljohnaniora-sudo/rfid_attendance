@@ -783,7 +783,7 @@
               '<div class="field"><label>New password</label><input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current"></div>' +
               '<div class="field full"><label>Address</label><textarea name="address">' + esc(profile.address) + '</textarea></div>' +
             '</div><button class="btn btn-primary" type="submit">' + icon('check', 16) + ' Save profile</button></form>' +
-            '<div class="notice" style="margin-top:12px">After changing your email or password, sign out and sign in again to refresh your session.</div>' +
+            '<div class="notice" style="margin-top:12px">Your name and email update immediately. If you change your password, use the new password the next time you sign in.</div>' +
           '</section>' +
           '<section class="card"><div class="section-title"><div class="section-heading-copy"><span class="section-icon">' + icon('sun', 18) + '</span><div><h2>Appearance</h2><p>Choose a comfortable display for this browser.</p></div></div></div><div class="setting-row"><div><strong>Color theme</strong><small>The dashboard opens in light mode by default.</small></div><button class="btn btn-secondary" data-action="theme">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 16) + ' ' + (state.theme === 'dark' ? 'Use light mode' : 'Use dark mode') + '</button></div></section>' +
         '</div><div>' +
@@ -1031,7 +1031,8 @@
     event.preventDefault();
     const kind = form.dataset.form;
     const button = form.querySelector('button[type="submit"]');
-    if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.innerHTML = '<span class="spinner"></span> Saving…'; }
+    const originalButtonMarkup = button?.innerHTML;
+    if (button) { button.disabled = true; button.innerHTML = '<span class="spinner"></span> Saving…'; }
     const values = Object.fromEntries(new FormData(form).entries());
     try {
       if (kind === 'login') {
@@ -1091,14 +1092,19 @@
         const payload = { ...values }; delete payload.photo;
         if (payload.password) payload.password_hash = await bcryptHash(payload.password);
         delete payload.password;
-        await api('/api/settings/profile', { method: 'PUT', body: payload });
         const photo = form.querySelector('[name="photo"]')?.files?.[0];
+        if (photo && !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) throw new Error('Use a JPG, PNG, or WebP profile photo.');
+        if (photo && photo.size > 1_000_000) throw new Error('Profile photo must be smaller than 1 MB.');
+        const savedProfile = await api('/api/settings/profile', { method: 'PUT', body: payload });
+        let photoError = '';
         if (photo) {
           const formData = new FormData(); formData.append('photo', photo);
-          await api('/api/photos/admin/' + state.user.id, { method: 'POST', body: formData });
+          try { await api('/api/photos/admin/' + state.user.id, { method: 'POST', body: formData }); }
+          catch (error) { photoError = error.message; }
         }
-        toast('Profile saved. Sign in again to refresh account details.');
-        await loadSettings();
+        if (savedProfile.user) state.user = { ...state.user, ...savedProfile.user };
+        toast(photoError ? 'Profile saved, but the picture was not uploaded: ' + photoError : (savedProfile.message || 'Profile saved.'), photoError ? 'error' : 'success');
+        await goto('/settings.php', true);
       } else if (kind === 'time-save') {
         await api('/api/settings/time', { method: 'PUT', body: values });
         toast('Attendance time rules saved.');
@@ -1140,7 +1146,7 @@
     } catch (error) {
       toast(error.message || 'Could not save changes.', 'error');
     } finally {
-      if (button && button.isConnected) { button.disabled = false; button.textContent = button.dataset.originalText || 'Save'; }
+      if (button && button.isConnected) { button.disabled = false; button.innerHTML = originalButtonMarkup || 'Save'; }
     }
   });
 

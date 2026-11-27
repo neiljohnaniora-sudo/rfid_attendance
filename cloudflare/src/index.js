@@ -759,7 +759,12 @@ async function handleSettingsRoute(request, env, session, url) {
         : env.DB.prepare('UPDATE admins SET full_name=?,email=?,phone=?,address=?,institutional_email=? WHERE id=?')
           .bind(fullName,email,cleanString(input.phone,20),cleanString(input.address,1000),cleanString(input.institutional_email,150),session.id);
       await stmt.run();
-      return json({ ok: true, message: 'Profile updated. Sign in again to refresh your name and email in the current session.' });
+      const refreshedUser = { id: session.id, full_name: fullName, email, role: session.role, assigned_grade: session.grade ?? '' };
+      const refreshedSession = await createSession(refreshedUser, session.csrf, env.SESSION_SECRET ?? '');
+      const secure = new URL(request.url).protocol === 'https:';
+      return json({ ok: true, user: userFromSession({ ...session, name: fullName, email }), message: 'Profile saved.' }, 200, {
+        'Set-Cookie': sessionCookie(refreshedSession, SESSION_SECONDS, secure),
+      });
     } catch (e) { return error(/UNIQUE|constraint/i.test(String(e)) ? 'That email is already in use.' : 'Profile could not be updated.', 409); }
   }
   if (url.pathname === '/api/settings/time' && request.method === 'PUT') {

@@ -143,10 +143,27 @@ try {
   assert.equal(result.data.users.length, 3);
   result = await call('/api/settings', { method: 'GET' }, admin);
   assert.equal(result.response.status, 200);
+  result = await call('/api/settings/profile', { method: 'PUT', body: {
+    full_name: 'Updated Test Admin', email: 'updated-admin@example.test', phone: '555-0100',
+    address: 'Local test address', institutional_email: 'it@example.test',
+  } }, admin);
+  assert.equal(result.response.status, 200, 'profile details should save');
+  assert.equal(result.data.user.full_name, 'Updated Test Admin');
+  admin.cookie = (result.response.headers.get('Set-Cookie') || '').split(';')[0];
+  assert.ok(admin.cookie.startsWith('smart_attendance_session='), 'profile save should refresh the session cookie');
+  result = await call('/api/auth/me', {}, admin);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.data.user.full_name, 'Updated Test Admin', 'the sidebar session name should refresh after a profile save');
+  assert.equal(result.data.user.email, 'updated-admin@example.test');
+  result = await call('/api/settings', { method: 'GET' }, admin);
+  assert.equal(result.data.profile.full_name, 'Updated Test Admin', 'the profile details should persist in the database');
+  assert.equal(result.data.profile.email, 'updated-admin@example.test');
   result = await call('/api/settings/time', { method: 'PUT', body: {
     timein_start: '00:00', late_time: '23:59', timeout_start: '00:00',
   } }, admin);
   assert.equal(result.response.status, 200);
+  result = await call('/api/settings', {}, admin);
+  assert.deepEqual(result.data.time_settings, { timein_start: '00:00', late_time: '23:59', timeout_start: '00:00' }, 'attendance times should persist after save');
   result = await call('/api/settings/email', { method: 'PUT', body: { google_script_url: 'https://example.test/not-a-script' } }, admin);
   assert.equal(result.response.status, 400);
 
@@ -176,6 +193,9 @@ try {
     display: { enabled: true, type: 'lcd_i2c_16x2', i2c_address: '0x27', brightness: 255, rotation: 0, result_timeout_sec: 4, idle_line_1: 'Ready', idle_line_2: 'Tap a card' },
   } }, admin);
   assert.equal(result.response.status, 200);
+  result = await call('/api/device', {}, admin);
+  assert.equal(result.data.config.device_name, 'Test reader', 'device settings should persist after save');
+  assert.equal(result.data.config.display.idle_line_1, 'Ready');
   result = await call('/esp32_config.php?key=local-smoke-device-key');
   assert.equal(result.response.status, 200);
   assert.equal(result.data.device_key, undefined, 'ESP32 config must never return its key');
@@ -209,6 +229,8 @@ try {
     google_script_url: 'https://script.google.com/macros/s/local-smoke/exec',
   } }, admin);
   assert.equal(result.response.status, 200);
+  result = await call('/api/settings', {}, admin);
+  assert.equal(result.data.google_script_url, 'https://script.google.com/macros/s/local-smoke/exec', 'guardian email setting should persist after save');
   result = await call('/rfid_endpoint.php?rfid=SMOKE-ATTENDANCE');
   assert.match(result.data, /^SUCCESS: Time In/);
   result = await call('/api/live-scan', {}, admin);

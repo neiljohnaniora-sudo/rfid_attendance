@@ -1260,3 +1260,28 @@ tbody tr:hover { background: #f7faff; }
   .student-info-card:last-child { grid-column: auto; }
   .student-details-modal .modal-foot .btn { min-width: 0; flex: 1; }
 }
+
+/* Keep every navigation link visible without a nested sidebar scrollbar. */
+.sidebar { overflow: hidden; }
+.side-brand { flex: 0 0 116px; min-height: 116px; padding: 13px 14px; }
+.side-profile { flex: 0 0 auto; padding: 14px 10px; }
+.side-profile .avatar { width: 60px; height: 60px; margin-bottom: 8px; }
+.side-nav { flex: 1 1 auto; min-height: 0; gap: 5px; overflow: visible; padding: 10px 9px; }
+.nav-group { gap: 1px; }
+.nav-label { padding: 2px 11px 3px; font-size: 9px; line-height: 1.2; }
+.nav-link { min-height: 42px; padding: 8px 11px; }
+.nav-link:hover { padding-left: 11px; }
+.side-bottom { flex: 0 0 auto; gap: 8px; padding: 10px 14px 14px; }
+.side-bottom .btn { min-height: 42px; }
+@media (max-height: 720px) {
+  .side-brand { flex-basis: 88px; min-height: 88px; padding: 8px 12px; font-size: 15px; line-height: 1.2; }
+  .side-profile { padding: 8px 9px; }
+  .side-profile .avatar { width: 46px; height: 46px; margin-bottom: 5px; }
+  .side-profile strong { font-size: 14px; }
+  .side-nav { gap: 2px; padding: 5px 7px; }
+  .nav-label { display: none; }
+  .nav-link { min-height: 36px; padding: 6px 9px; font-size: 12px; }
+  .nav-link:hover { padding-left: 9px; }
+  .side-bottom { gap: 6px; padding: 7px 10px; }
+  .side-bottom .btn { min-height: 36px; }
+}
